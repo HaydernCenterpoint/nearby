@@ -1,0 +1,775 @@
+/* Illustrated editorial system for the public landing and authentication pages. */
+.vivid-stage,
+.vivid-auth {
+  --vivid-ink: #111a46;
+  --vivid-blue: #3155d9;
+  --vivid-sky: #80d8f7;
+  --vivid-yellow: #ffde59;
+  --vivid-coral: #ff7a66;
+  --vivid-mint: #70ddb0;
+  --vivid-paper: #fffdf7;
+  --color-ink: var(--vivid-ink);
+  --color-secondary: #3d4967;
+  --color-muted: #59647c;
+  --color-forest: var(--vivid-ink);
+  --color-moss: var(--vivid-blue);
+  --color-sage: #e8f7fc;
+  --paper: var(--vivid-paper);
+  --film: var(--vivid-coral);
+  --radius-card: 24px;
+  --radius-btn: 999px;
+  color: var(--vivid-ink);
+}
+
+.vivid-stage {
+  background: var(--vivid-paper);
+}
+
+.vivid-hero,
+.vivid-auth {
+  background: var(--vivid-sky);
+  color: var(--vivid-ink);
+}
+
+.vivid-hero .backdrop,
+.vivid-auth .backdrop {
+  background: var(--vivid-sky);
+}
+
+.vivid-hero .backdrop::before,
+.vivid-auth .backdrop::before {
+  background: linear-gradient(90deg, rgba(255, 244, 199, 0.99) 0%, rgba(255, 244, 199, 0.96) 31%, rgba(255, 244, 199, 0.68) 48%, rgba(255, 244, 199, 0.06) 72%, transparent 100%);
+}
+
+.vivid-hero .backdrop::after,
+.vivid-auth .backdrop::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), transparent 55%, rgba(17, 26, 70, 0.12));
+}
+
+.vivid-hero .reel-grid,
+.vivid-auth .reel-grid {
+  background-image: linear-gradient(rgba(17, 26, 70, 0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(17, 26, 70, 0.055) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: linear-gradient(90deg, #000, transparent 72%);
+}
+
+.vivid-hero .country-scene,
+.vivid-auth .country-scene {
+  background: var(--vivid-sky);
+}
+
+.vivid-hero .atlas-header,
+.vivid-auth .atlas-header {
+  height: 84px;
+  color: var(--vivid-ink);
+}
+
+.vivid-hero .atlas-header .brand,
+.vivid-auth .atlas-header .brand,
+.vivid-hero .atlas-header .desktop-links a:not(.account-link),
+.vivid-auth .atlas-header .desktop-links a:not(.account-link) {
+  color: var(--vivid-ink);
+  text-shadow: none;
+}
+
+.vivid-stage .brand-mark,
+.vivid-auth .brand-mark {
+  border: 2px solid var(--vivid-ink);
+  background: var(--vivid-yellow);
+  box-shadow: 3px 3px 0 var(--vivid-ink);
+}
+
+.vivid-stage .brand-dot,
+.vivid-auth .brand-dot {
+  background: var(--vivid-coral);
+}
+
+.vivid-hero .atlas-header .brand-word,
+.vivid-auth .atlas-header .brand-word,
+.vivid-stage .footer-brand,
+.vivid-stage .passport-name,
+.vivid-stage .step-card h3,
+.vivid-stage .step-num,
+.vivid-stage .pitch-copy h3,
+.vivid-stage .atlas-ticker span {
+  font-family: var(--font-bricolage);
+  text-shadow: none;
+}
+
+.vivid-hero .atlas-header .edition-trigger,
+.vivid-auth .atlas-header .edition-trigger {
+  border: 2px solid rgba(17, 26, 70, 0.76);
+  background: rgba(255, 253, 247, 0.74);
+  color: var(--vivid-ink);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.vivid-hero .atlas-header .edition-trigger:hover,
+.vivid-hero .atlas-header .edition-trigger[aria-expanded="true"],
+.vivid-auth .atlas-header .edition-trigger:hover,
+.vivid-auth .atlas-header .edition-trigger[aria-expanded="true"] {
+  border-color: var(--vivid-ink);
+  background: var(--vivid-paper);
+}
+
+.vivid-hero .atlas-header .account-link,
+.vivid-auth .atlas-header .account-link {
+  border: 2px solid var(--vivid-ink);
+  background: var(--vivid-ink);
+  color: #ffffff;
+  box-shadow: 4px 4px 0 var(--vivid-coral);
+}
+
+.vivid-hero .atlas-header .account-link:hover,
+.vivid-auth .atlas-header .account-link:hover {
+  background: var(--vivid-blue);
+  color: #ffffff;
+  transform: translate(-1px, -1px);
+}
+
+.vivid-hero .atlas-header button:hover,
+.vivid-auth .atlas-header button:hover {
+  background: rgba(255, 253, 247, 0.72);
+}
+
+.vivid-hero :focus-visible,
+.vivid-auth :focus-visible,
+.vivid-stage :focus-visible {
+  outline-color: #d93d5b;
+}
+
+.vivid-hero .atlas-intro {
+  width: min(760px, 68vw);
+  max-width: 68vw;
+  margin-left: var(--edge);
+  padding-block: clamp(28px, 4vh, 54px);
+}
+
+.vivid-hero .atlas-edition-tag {
+  margin-bottom: clamp(18px, 2.5vh, 28px);
+  border: 2px solid var(--vivid-ink);
+  border-radius: 999px;
+  background: var(--vivid-paper);
+  color: var(--vivid-ink);
+  box-shadow: 4px 4px 0 rgba(17, 26, 70, 0.16);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.vivid-hero .edition-tag-code {
+  background: var(--vivid-yellow);
+  color: var(--vivid-ink);
+}
+
+.vivid-hero .atlas-intro h1,
+html[data-edition="uk"] .vivid-hero .atlas-intro h1,
+html[data-edition="us"] .vivid-hero .atlas-intro h1,
+html[data-edition="de"] .vivid-hero .atlas-intro h1 {
+  max-width: 10.5ch;
+  font-family: var(--font-bricolage);
+  font-size: clamp(58px, min(7.4vw, 11vh), 116px);
+  font-weight: 750;
+  line-height: 0.9;
+  letter-spacing: -0.065em;
+  color: var(--vivid-ink);
+  text-shadow: none;
+  text-transform: none;
+}
+
+.vivid-hero .hero-line-accent > span,
+html[data-edition="uk"] .vivid-hero .hero-line-accent > span,
+html[data-edition="us"] .vivid-hero .hero-line-accent > span,
+html[data-edition="de"] .vivid-hero .hero-line-accent > span {
+  position: relative;
+  z-index: 0;
+  color: var(--vivid-blue);
+}
+
+.vivid-hero .hero-line-accent > span::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -0.04em;
+  bottom: 0.06em;
+  left: 0.02em;
+  height: 0.12em;
+  border-radius: 999px;
+  background: var(--vivid-coral);
+  transform: rotate(-1.5deg);
+}
+
+.vivid-hero .atlas-lede {
+  max-width: 42ch;
+  color: #33415f;
+  font-weight: 500;
+  text-shadow: none;
+}
+
+.vivid-stage .atlas-action {
+  border: 2px solid var(--vivid-ink);
+  background: var(--vivid-ink);
+  color: #ffffff;
+  box-shadow: 5px 5px 0 var(--vivid-coral);
+}
+
+.vivid-stage .atlas-action:hover {
+  background: var(--vivid-blue);
+  transform: translate(-1px, -2px);
+  box-shadow: 7px 7px 0 var(--vivid-coral);
+}
+
+.vivid-hero .atlas-secondary {
+  border: 2px solid var(--vivid-ink);
+  background: rgba(255, 253, 247, 0.82);
+  color: var(--vivid-ink);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.vivid-hero .atlas-secondary:hover {
+  border-color: var(--vivid-ink);
+  background: #ffffff;
+  transform: translateY(-2px);
+}
+
+.vivid-hero .reel-bar {
+  gap: 20px;
+  margin-bottom: max(24px, env(safe-area-inset-bottom));
+  padding: 12px 14px;
+  border: 2px solid var(--vivid-ink);
+  border-radius: 22px;
+  background: rgba(255, 253, 247, 0.94);
+  color: var(--vivid-ink);
+  box-shadow: 7px 7px 0 var(--vivid-ink);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.vivid-hero .place-pin {
+  border: 2px solid var(--vivid-ink);
+  border-radius: 50%;
+  background: var(--vivid-coral);
+  color: var(--vivid-ink);
+}
+
+.vivid-hero .place-eyebrow,
+.vivid-hero .local-time {
+  color: #536078;
+}
+
+.vivid-hero .place-credit strong {
+  font-weight: 700;
+}
+
+.vivid-hero .reel-thumb {
+  border: 2px solid rgba(17, 26, 70, 0.2);
+  border-radius: 10px;
+  background: var(--vivid-sky);
+  opacity: 0.66;
+  outline: 0;
+}
+
+.vivid-hero .reel-thumb[aria-pressed="true"] {
+  border-color: var(--vivid-ink);
+  box-shadow: 3px 3px 0 var(--vivid-coral);
+  opacity: 1;
+}
+
+.vivid-hero .reel-transport {
+  border-left-color: rgba(17, 26, 70, 0.18);
+}
+
+.vivid-hero .reel-arrow {
+  border: 1px solid rgba(17, 26, 70, 0.18);
+  background: #eaf7fb;
+  color: var(--vivid-ink);
+}
+
+.vivid-hero .reel-arrow:hover {
+  background: var(--vivid-yellow);
+}
+
+.vivid-hero .scene-control {
+  background: var(--vivid-ink);
+  color: #ffffff;
+}
+
+.vivid-hero .scene-control .scene-ring {
+  stroke: rgba(17, 26, 70, 0.2);
+}
+
+.vivid-hero .scene-control .scene-progress {
+  stroke: var(--vivid-coral);
+  stroke-width: 3;
+}
+
+.vivid-stage .atlas-section {
+  background: var(--vivid-yellow);
+}
+
+.vivid-stage .atlas-section::before {
+  background-image: radial-gradient(rgba(17, 26, 70, 0.2) 1.5px, transparent 1.5px);
+  opacity: 1;
+}
+
+.vivid-stage .section-head h2,
+.vivid-stage .passport-section .section-head h2,
+.vivid-stage .end-copy h2 {
+  font-family: var(--font-bricolage);
+  font-weight: 750;
+  letter-spacing: -0.055em;
+  color: var(--vivid-ink);
+  text-transform: none;
+}
+
+.vivid-stage .section-head p,
+.vivid-stage .passport-section .section-head p,
+.vivid-stage .end-copy p {
+  color: #3d4967;
+}
+
+.vivid-stage .step-card,
+html[data-edition="uk"] .vivid-stage .step-card,
+html[data-edition="us"] .vivid-stage .step-card,
+html[data-edition="de"] .vivid-stage .step-card {
+  min-height: 320px;
+  border: 2px solid var(--vivid-ink);
+  border-radius: 22px;
+  background: var(--vivid-paper);
+  box-shadow: 7px 7px 0 var(--vivid-ink);
+}
+
+.vivid-stage .step-card:nth-child(1) {
+  --step-accent: var(--vivid-blue);
+  --step-soft: #cceff9;
+  rotate: -1deg;
+}
+
+.vivid-stage .step-card:nth-child(2) {
+  --step-accent: #a82c46;
+  --step-soft: #ffd5ca;
+  background: #ff9b84;
+  rotate: 0.7deg;
+}
+
+.vivid-stage .step-card:nth-child(3) {
+  --step-accent: var(--vivid-ink);
+  --step-soft: var(--vivid-yellow);
+  background: #a7e6f7;
+  rotate: -0.5deg;
+}
+
+.vivid-stage .step-card p,
+html[data-edition="us"] .vivid-stage .step-card p {
+  color: #35415f;
+}
+
+.vivid-stage .step-card h3,
+html[data-edition="us"] .vivid-stage .step-card h3 {
+  font-weight: 700;
+  text-transform: none;
+}
+
+.vivid-stage .step-icon,
+html[data-edition="uk"] .vivid-stage .step-icon,
+html[data-edition="de"] .vivid-stage .step-icon {
+  border: 2px solid var(--vivid-ink);
+  border-radius: 50%;
+}
+
+.vivid-stage .steps-track::before {
+  border-top-color: rgba(17, 26, 70, 0.36);
+}
+
+.vivid-stage .pitch-section {
+  background: #fff8e9;
+}
+
+.vivid-stage .pitch-section::before {
+  width: 38%;
+  background: #c9f0f8;
+}
+
+.vivid-stage .pitch-card,
+html[data-edition="us"] .vivid-stage .pitch-card,
+html[data-edition="de"] .vivid-stage .pitch-card {
+  border: 2px solid var(--vivid-ink);
+  border-radius: 24px;
+  background: var(--vivid-paper);
+  box-shadow: 7px 7px 0 var(--vivid-ink);
+}
+
+.vivid-stage .pitch-badge,
+.vivid-stage .pitch-chip,
+html[data-edition="us"] .vivid-stage .pitch-chip,
+html[data-edition="de"] .vivid-stage .pitch-chip {
+  border: 2px solid var(--vivid-ink);
+  border-radius: 999px;
+  box-shadow: 3px 3px 0 rgba(17, 26, 70, 0.24);
+}
+
+.vivid-stage .pitch-card-listed .pitch-badge {
+  background: var(--vivid-blue);
+  color: #ffffff;
+}
+
+.vivid-stage .pitch-card-missing .pitch-badge {
+  background: var(--vivid-yellow);
+  color: var(--vivid-ink);
+}
+
+.vivid-stage .passport-section {
+  background: #b9a8f4;
+  color: var(--vivid-ink);
+}
+
+.vivid-stage .passport-section::before {
+  border-color: rgba(17, 26, 70, 0.28);
+}
+
+.vivid-stage .passport-section::after {
+  background-image: radial-gradient(rgba(17, 26, 70, 0.18) 1.5px, transparent 1.5px);
+  opacity: 1;
+}
+
+.vivid-stage .passport-card {
+  border: 2px solid var(--vivid-ink);
+  border-radius: 20px;
+  box-shadow: 6px 6px 0 var(--vivid-ink);
+}
+
+.vivid-stage .passport-card[aria-pressed="true"] {
+  border-color: var(--vivid-ink);
+  box-shadow: 0 0 0 3px var(--vivid-yellow), 7px 7px 0 var(--vivid-ink);
+}
+
+.vivid-stage .passport-current {
+  border: 1px solid var(--vivid-ink);
+  background: var(--vivid-yellow);
+  color: var(--vivid-ink);
+}
+
+.vivid-stage .passport-card[data-card="uk"] .passport-name {
+  font-family: var(--font-bricolage);
+  font-weight: 700;
+}
+
+.vivid-stage .atlas-end {
+  background: var(--vivid-mint);
+  color: var(--vivid-ink);
+}
+
+.vivid-stage .end-copy .atlas-action {
+  background: var(--vivid-ink);
+  color: #ffffff;
+}
+
+.vivid-stage .end-blob,
+html[data-edition="uk"] .vivid-stage .end-blob,
+html[data-edition="us"] .vivid-stage .end-blob,
+html[data-edition="de"] .vivid-stage .end-blob {
+  width: clamp(140px, 16vw, 240px);
+  aspect-ratio: 1;
+  border: 2px solid var(--vivid-ink);
+  border-radius: 50%;
+  background: var(--vivid-coral);
+  clip-path: none;
+  rotate: 0deg;
+  box-shadow: 8px 8px 0 var(--vivid-ink);
+}
+
+.vivid-stage .end-star,
+html[data-edition="uk"] .vivid-stage .end-star,
+html[data-edition="de"] .vivid-stage .end-star {
+  border-radius: 0;
+  background: var(--vivid-yellow);
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  box-shadow: none;
+}
+
+.vivid-stage .atlas-ticker {
+  border-top: 2px solid var(--vivid-ink);
+  border-bottom: 2px solid var(--vivid-ink);
+  background: var(--vivid-ink);
+  color: var(--vivid-yellow);
+}
+
+.vivid-stage .atlas-footer {
+  background: #fff8e9;
+  color: var(--vivid-ink);
+}
+
+.vivid-stage .atlas-footer p,
+.vivid-stage .atlas-footer a,
+.vivid-stage .footer-brand {
+  color: var(--vivid-ink);
+}
+
+.vivid-auth .auth-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(390px, 480px);
+}
+
+.vivid-auth .auth-story-kicker {
+  color: var(--vivid-blue);
+  font-weight: 750;
+}
+
+.vivid-auth .auth-story-title {
+  max-width: 11ch;
+  font-family: var(--font-bricolage);
+  font-weight: 750;
+  color: var(--vivid-ink);
+  text-shadow: none;
+}
+
+.vivid-auth .auth-story-copy {
+  color: #35415f;
+  font-weight: 500;
+}
+
+.vivid-auth .auth-story-link,
+.vivid-auth .auth-back {
+  color: var(--vivid-ink);
+}
+
+.vivid-auth .auth-form {
+  border: 2px solid var(--vivid-ink);
+  border-radius: 24px;
+  background: var(--vivid-paper);
+  box-shadow: 9px 9px 0 var(--vivid-ink);
+}
+
+.vivid-auth .auth-form h1 {
+  font-family: var(--font-bricolage);
+  font-weight: 750;
+}
+
+.vivid-auth .auth-form .btn-primary {
+  border: 2px solid var(--vivid-ink);
+  border-radius: 999px;
+  background: var(--vivid-ink);
+  color: #ffffff;
+  box-shadow: 4px 4px 0 var(--vivid-coral);
+}
+
+.vivid-auth .auth-form .btn-primary:hover {
+  background: var(--vivid-blue);
+}
+
+.vivid-auth .auth-form input {
+  border-color: rgba(17, 26, 70, 0.28);
+  background: #ffffff;
+}
+
+.vivid-auth .auth-form input:focus {
+  border-color: var(--vivid-blue);
+}
+
+.vivid-auth .not-found-kicker {
+  color: var(--vivid-blue);
+}
+
+.vivid-auth .not-found h1 {
+  color: var(--vivid-ink);
+  text-shadow: none;
+}
+
+.vivid-auth .not-found > p:not(.not-found-kicker) {
+  color: #35415f;
+}
+
+.vivid-auth .not-found .atlas-action {
+  border: 2px solid var(--vivid-ink);
+  background: var(--vivid-ink);
+  color: #ffffff;
+  box-shadow: 5px 5px 0 var(--vivid-coral);
+}
+
+.vivid-auth .not-found .atlas-secondary {
+  border: 2px solid var(--vivid-ink);
+  background: var(--vivid-paper);
+  color: var(--vivid-ink);
+}
+
+.hot-air-balloon {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vivid-balloon 8s ease-in-out infinite alternate;
+}
+
+.world-scooter {
+  animation: vehicle-drive 16s linear infinite;
+}
+
+@keyframes vivid-balloon {
+  from { translate: 0 -8px; rotate: -2deg; }
+  to { translate: 24px 16px; rotate: 2deg; }
+}
+
+@media (max-width: 960px) {
+  .vivid-hero .atlas-intro {
+    width: min(700px, 76vw);
+    max-width: 76vw;
+  }
+
+  .vivid-stage .passport-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vivid-auth .auth-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 440px);
+  }
+}
+
+@media (max-width: 760px) {
+  .vivid-hero .backdrop::before,
+  .vivid-auth .backdrop::before {
+    background: linear-gradient(180deg, rgba(255, 244, 199, 0.98) 0%, rgba(255, 244, 199, 0.92) 43%, rgba(255, 244, 199, 0.42) 67%, rgba(255, 244, 199, 0.04) 100%);
+  }
+
+  .vivid-hero .country-scene-wrap,
+  .vivid-auth .country-scene-wrap {
+    transform: none;
+  }
+
+  .vivid-hero .atlas-header,
+  .vivid-auth .atlas-header {
+    height: 74px;
+  }
+
+  .vivid-hero .atlas-intro {
+    width: auto;
+    max-width: 100%;
+    margin-inline: var(--edge);
+    padding-block: 28px 22px;
+  }
+
+  .vivid-hero .atlas-intro h1,
+  html[data-edition="uk"] .vivid-hero .atlas-intro h1,
+  html[data-edition="us"] .vivid-hero .atlas-intro h1,
+  html[data-edition="de"] .vivid-hero .atlas-intro h1 {
+    max-width: 10ch;
+    font-size: clamp(48px, 13.2vw, 70px);
+    line-height: 0.92;
+  }
+
+  .vivid-hero .atlas-lede {
+    max-width: 35ch;
+    font-size: 15.5px;
+  }
+
+  .vivid-hero .reel-bar {
+    gap: 10px;
+    border-radius: 18px;
+    box-shadow: 5px 5px 0 var(--vivid-ink);
+  }
+
+  .vivid-hero .reel-now {
+    flex-basis: auto;
+  }
+
+  .vivid-hero .place-credit strong {
+    max-width: 25ch;
+  }
+
+  .vivid-stage .step-card,
+  html[data-edition="uk"] .vivid-stage .step-card,
+  html[data-edition="us"] .vivid-stage .step-card,
+  html[data-edition="de"] .vivid-stage .step-card {
+    min-height: 250px;
+    rotate: 0deg;
+  }
+
+  .vivid-stage .passport-card {
+    min-height: 260px;
+  }
+
+  .vivid-auth .auth-layout {
+    display: block;
+  }
+
+  .vivid-auth .auth-story {
+    display: block;
+    margin: 0 auto 24px;
+    max-width: 520px;
+  }
+
+  .vivid-auth .auth-story-kicker,
+  .vivid-auth .auth-story-copy,
+  .vivid-auth .auth-story-link {
+    display: none;
+  }
+
+  .vivid-auth .auth-story-title {
+    max-width: 14ch;
+    margin: 0;
+    font-size: clamp(34px, 9vw, 48px);
+  }
+}
+
+@media (max-width: 520px) {
+  .vivid-hero .atlas-links {
+    align-items: stretch;
+  }
+
+  .vivid-hero .atlas-action,
+  .vivid-hero .atlas-secondary {
+    min-height: 50px;
+    padding-inline: 18px;
+    font-size: 14px;
+  }
+
+  .vivid-hero .reel-bar {
+    padding: 10px;
+  }
+
+  .vivid-hero .place-pin {
+    display: none;
+  }
+
+  .vivid-stage .passport-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .vivid-stage .passport-card {
+    min-height: 230px;
+  }
+
+  .vivid-stage .pitch-chip {
+    font-size: 11px;
+  }
+
+  .vivid-auth .auth-form {
+    box-shadow: 6px 6px 0 var(--vivid-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vivid-stage *,
+  .vivid-stage *::before,
+  .vivid-stage *::after,
+  .vivid-auth *,
+  .vivid-auth *::before,
+  .vivid-auth *::after,
+  .hot-air-balloon,
+  .world-scooter {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .vivid-hero .country-scene-wrap,
+  .vivid-auth .country-scene-wrap {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .vivid-hero .reel-bar,
+  .vivid-hero .atlas-header .edition-trigger,
+  .vivid-auth .atlas-header .edition-trigger {
+    background: var(--vivid-paper);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

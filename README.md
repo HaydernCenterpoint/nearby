@@ -1,0 +1,75 @@
+# Nearby
+
+Find local businesses, review a website or plan a first site, and prepare a proposal for the owner.
+
+## Illustrated motion editions
+
+The landing page, sign-in, account, and map share four regional art directions. Choosing an edition changes the language, color tokens, typography, illustrated scene, motion motifs, and destination cards together:
+
+- **International:** Earth, Paris, and Kyoto with orbital routes, a traveling balloon, sky blue, coral, mint, and solar yellow.
+- **English (UK):** London with river and traffic motion, lavender, coral, and golden yellow.
+- **English (US):** New York with bold poster type, bridge traffic, geometric bursts, cobalt, cherry red, and golden yellow.
+- **Deutsch:** Berlin with German copy, geometric modernist forms, signal blue, red, and warm yellow.
+
+Every scene is drawn with inline SVG and animated with GSAP and CSS. The page uses no photographic imagery or remote video service. Its filmstrip selects scenes, and the transport supports previous, next, pause, and resume. Motion pauses offscreen and respects `prefers-reduced-motion`.
+
+## Run locally
+
+Requires Node.js 20 or newer.
+
+1. Install dependencies with `npm install`.
+2. Copy `.env.example` to `.env.local` and set `BETTER_AUTH_SECRET` to a long random value. On Windows: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+3. Run `npm run dev` and open http://localhost:3000.
+
+`npm run dev` creates the SQLite file at `data/app.db` automatically. Without a configured email provider, sign-in codes print in the terminal running the dev server. These codes and test accounts are for local use only.
+
+## Enable real email and Google sign-in
+
+**Email:** Create a [Resend](https://resend.com) account, verify a sending domain, then set `RESEND_API_KEY` and `EMAIL_FROM` in `.env.local`. Until a domain is verified, Resend's `onboarding@resend.dev` sender only delivers to the account owner's address.
+
+**Google:** In Google Cloud Console, create a Web OAuth client under APIs and Services > Credentials. Add `http://localhost:3000/api/auth/callback/google` as an authorized redirect URI. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then restart the server. Use your production URL as `BETTER_AUTH_URL` and add its matching callback URI when you deploy.
+
+Google and email sign-in use the same account when their verified email addresses match. Use HTTPS in production.
+
+## Find a business and prepare a proposal
+
+1. Open [the map](http://localhost:3000/map). It starts with 20 selected Đà Nẵng listings. Choose **Near me** on localhost or HTTPS, enter an area and press **Search**, or move the map and choose **Search this area**.
+2. Filter the results by business type, name or website status. OpenStreetMap results put listings without recognized brand or network tags first, sorted by distance within each group. These tags only approximate business size. A missing link means the listing has no recorded website. Check with the business before offering a new site.
+3. Open a row or pin. Visit the linked site, write your observation and edit the suggested improvement. **Copy brief** prepares a prompt for a separate design review in chat. **Print proposal** supports Save as PDF in the browser.
+4. Edit the introduction and use **Copy message** or **Open email app**. Send from your own email app. Drafts stay in memory while the map is open.
+
+The default map uses Leaflet and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the ODbL. `src/lib/da-nang.json` is a selection from the December 14, 2026 extract. Typed areas use Nominatim. Browser coordinates are rounded to three decimals for location searches. The [regional Overpass service](https://ovp.dresel.systems/) returns up to 300 nearby shops, services and offices within 1 km. When unavailable, a bounded Nominatim search returns a smaller set for the current query or category, defaulting to restaurants. The app labels limited results. Public endpoints suit low-volume local testing. Follow the [tile policy](https://operations.osmfoundation.org/policies/tiles/) and [Nominatim policy](https://operations.osmfoundation.org/policies/nominatim/) when choosing production providers.
+
+Run `npm run test:places` for the offline place search and proposal checks.
+
+### Repeatable browser smoke check
+
+With the dev server running, install Python Playwright once and run the UI check:
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+npm run test:ui
+```
+
+The check uses the bundled Đà Nẵng fixture, so it does not depend on a live place search or paid API. It covers all four editions and their imagery, clickable destination cards, background-player controls, sign-in rendering and validation, the themed 404, desktop filtering, business review, generated owner messages, clipboard exports, in-memory draft persistence, mobile layouts, and reduced-motion fallback. Screenshots are written to `.next/ui-smoke/`. Set `NEARBY_BASE_URL` to test another local server address; use `localhost` rather than `127.0.0.1` with the default Next.js development configuration.
+
+## Optional Google Maps and Places search
+
+Set all three values in `.env.local` and restart the dev server to use Google Maps and Places API (New).
+
+1. **Server key:** In Google Cloud, enable billing and **Places API (New)**. Create an API key and restrict it to Places API (New). Save it as `GOOGLE_MAPS_SERVER_API_KEY`. It stays on the server.
+2. **Browser key:** Enable **Maps JavaScript API**. Create a separate API key restricted to that API and to your website origins (`http://localhost:3000/*` for local development). Save it as `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`.
+3. **Map ID:** In Google Maps Platform, create a Map ID with the JavaScript map type, vector rendering, and a light style. Save it as `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID`.
+
+NEXT_PUBLIC values are visible in the browser, which is why the two keys have separate restrictions. Searches go through `/api/places/search` so the server key is never sent to visitors. Typed searches use Google Places Text Search with a 12 km bias when a location is known. “Near me” with no search words uses Google Places Nearby Search within 5 km. Each search returns up to 20 results. The route caps requests to 30 per minute per client; for production traffic, add bot protection and a durable rate limit in front of it.
+
+Map search shows business name, category, address, website, phone, rating, open status, and hours. Results come from Google and may be incomplete. Businesses without a Google listing need the separate community-submission feature planned for Nearby.
+
+## Before going live
+
+The app uses SQLite on the local filesystem. On a serverless host such as Vercel, replace it with a hosted database. Add bot protection, per-inbox and per-IP email throttling, and a privacy policy. Run `npm run build` to check production compilation.
+
+## Not built yet
+
+Business profiles, community submissions, owner inbox, contracts, and payments.

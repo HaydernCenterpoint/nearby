@@ -1,0 +1,71 @@
+import type { Edition } from "./editions";
+
+const column = { fr: 0, es: 1, vn: 2, in: 3, th: 4 } as const;
+type Row = [fr: string, es: string, vn: string, hindi: string, thai: string];
+
+const labels: Record<string, Row> = {
+  "Explore": ["Explorer","Explorar","Khám phá","खोजें","สำรวจ"],
+  "How it works": ["Comment ça marche","Cómo funciona","Cách sử dụng","कैसे काम करता है","วิธีใช้งาน"],
+  "Sign in": ["Connexion","Iniciar sesión","Đăng nhập","साइन इन","เข้าสู่ระบบ"],
+  "Your account": ["Votre compte","Tu cuenta","Tài khoản","आपका खाता","บัญชีของคุณ"],
+  "Explore the map": ["Voir la carte","Abrir mapa","Mở bản đồ","नक्शा देखें","เปิดแผนที่"],
+  "Create an account": ["Créer un compte","Crear cuenta","Tạo tài khoản","खाता बनाएँ","สร้างบัญชี"],
+  "Choose your edition": ["Langue et région","Idioma y región","Ngôn ngữ và khu vực","भाषा और क्षेत्र","ภาษาและภูมิภาค"],
+  "Current": ["Actuel","Actual","Đang chọn","वर्तमान","ปัจจุบัน"],
+  "Menu": ["Menu","Menú","Trình đơn","मेन्यू","เมนู"],
+  "Back home": ["Accueil","Inicio","Trang chủ","मुखपृष्ठ","หน้าหลัก"],
+  "Explore without an account": ["Explorer sans compte","Explorar sin cuenta","Khám phá không cần tài khoản","बिना खाते के देखें","สำรวจโดยไม่ใช้บัญชี"],
+  "The world is full of good businesses": ["Commerces du monde","Negocios del mundo","Doanh nghiệp khắp thế giới","दुनिया भर के कारोबार","ธุรกิจทั่วโลก"],
+  "Make your next introduction count.": ["Faites le premier pas.","Da el primer paso.","Bắt đầu cuộc trò chuyện.","पहला कदम उठाएँ।","เริ่มต้นบทสนทนา"],
+  "Sign in to discover local businesses, shape a thoughtful proposal, and start a real conversation.": ["Découvrez des commerces et préparez une proposition personnalisée.","Encuentra negocios y prepara una propuesta personal.","Khám phá các cửa hàng và chuẩn bị đề xuất phù hợp.","स्थानीय कारोबार खोजें और एक प्रस्ताव बनाएँ।","ค้นหาธุรกิจและจัดทำข้อเสนอที่เหมาะสม"],
+  "Sign in or create your account": ["Connexion ou inscription","Accede o crea tu cuenta","Đăng nhập hoặc tạo tài khoản","साइन इन करें या खाता बनाएँ","เข้าสู่ระบบหรือสร้างบัญชี"],
+  "One code. No password to remember.": ["Un code, sans mot de passe.","Un código, sin contraseña.","Chỉ cần mã, không cần mật khẩu.","बस एक कोड, कोई पासवर्ड नहीं।","ใช้รหัสครั้งเดียว ไม่ต้องจำรหัสผ่าน"],
+  "Continue with Google": ["Continuer avec Google","Continuar con Google","Tiếp tục với Google","Google से जारी रखें","ดำเนินการต่อด้วย Google"],
+  "Google sign-in is not connected yet. Use email below for now.": ["Google est indisponible. Utilisez votre e-mail.","Google no está disponible. Usa tu correo.","Google chưa khả dụng. Vui lòng dùng email.","Google उपलब्ध नहीं है। ईमेल का उपयोग करें।","Google ยังไม่พร้อมใช้งาน โปรดใช้อีเมล"],
+  "Or use email": ["Ou par e-mail","O usa tu correo","Hoặc dùng email","या ईमेल से","หรือใช้อีเมล"],
+  "Email address": ["Adresse e-mail","Correo electrónico","Địa chỉ email","ईमेल पता","ที่อยู่อีเมล"],
+  "Email me a code": ["Recevoir un code","Enviarme un código","Gửi mã qua email","कोड भेजें","ส่งรหัสทางอีเมล"],
+  "Sending code": ["Envoi en cours","Enviando","Đang gửi mã","कोड भेज रहे हैं","กำลังส่งรหัส"],
+  "Check your inbox": ["Consultez vos e-mails","Revisa tu correo","Kiểm tra hộp thư","अपना इनबॉक्स देखें","ตรวจสอบอีเมล"],
+  "Enter the code we just sent you to finish signing in.": ["Saisissez le code reçu.","Introduce el código recibido.","Nhập mã vừa nhận để đăng nhập.","भेजा गया कोड दर्ज करें।","กรอกรหัสที่ได้รับเพื่อเข้าสู่ระบบ"],
+  "6-digit code": ["Code à 6 chiffres","Código de 6 dígitos","Mã 6 chữ số","6 अंकों का कोड","รหัส 6 หลัก"],
+  "Use a different email": ["Changer d’adresse","Usar otro correo","Dùng email khác","दूसरा ईमेल चुनें","ใช้อีเมลอื่น"],
+  "Send a new code": ["Renvoyer le code","Reenviar código","Gửi lại mã","नया कोड भेजें","ส่งรหัสใหม่"],
+  "Enter an email address like name@example.com.": ["Saisissez une adresse e-mail valide.","Introduce un correo válido.","Nhập địa chỉ email hợp lệ.","सही ईमेल पता दर्ज करें।","กรอกอีเมลที่ถูกต้อง"],
+  "By continuing, you agree to use Nearby respectfully. We store your email to manage your account.": ["En continuant, vous acceptez d’utiliser Nearby avec respect. Votre e-mail sert à gérer votre compte.","Al continuar, aceptas usar Nearby con respeto. Guardamos tu correo para gestionar tu cuenta.","Khi tiếp tục, bạn đồng ý sử dụng Nearby một cách tôn trọng. Chúng tôi lưu email để quản lý tài khoản.","आगे बढ़कर आप Nearby के सम्मानजनक उपयोग से सहमत हैं। खाता प्रबंधन के लिए हम आपका ईमेल रखते हैं।","เมื่อดำเนินการต่อ คุณตกลงใช้งาน Nearby อย่างสุภาพ เราเก็บอีเมลเพื่อจัดการบัญชีของคุณ"],
+  "Business name or category": ["Nom ou activité","Nombre o sector","Tên hoặc ngành nghề","नाम या श्रेणी","ชื่อหรือประเภท"],
+  "City or neighborhood": ["Ville ou quartier","Ciudad o barrio","Thành phố hoặc khu vực","शहर या इलाका","เมืองหรือย่าน"],
+  "Search": ["Chercher","Buscar","Tìm kiếm","खोजें","ค้นหา"],
+  "Near me": ["À proximité","Cerca","Gần tôi","आस-पास","ใกล้ฉัน"],
+  "List": ["Liste","Lista","Danh sách","सूची","รายการ"],
+  "Map": ["Carte","Mapa","Bản đồ","नक्शा","แผนที่"],
+  "Website status": ["Site web","Sitio web","Trang web","वेबसाइट","เว็บไซต์"],
+  "With website": ["Avec site","Con sitio","Có trang web","वेबसाइट सहित","มีเว็บไซต์"],
+  "No site listed": ["Non indiqué","Sin enlace","Chưa ghi","दर्ज नहीं","ไม่ระบุ"],
+  "Website listed": ["Site indiqué","Sitio indicado","Có trang web","वेबसाइट दर्ज है","มีเว็บไซต์"],
+  "No website listed": ["Aucun site indiqué","Sin web en la ficha","Chưa ghi trang web","वेबसाइट दर्ज नहीं","ไม่ระบุเว็บไซต์"],
+  "All places": ["Tous","Todos","Tất cả","सभी","ทั้งหมด"],
+  "Coffee": ["Cafés","Cafés","Cà phê","कॉफ़ी","กาแฟ"],
+  "Food": ["Restaurants","Comida","Ẩm thực","भोजन","อาหาร"],
+  "Bakeries": ["Boulangeries","Panaderías","Tiệm bánh","बेकरी","เบเกอรี่"],
+  "Beauty": ["Beauté","Belleza","Làm đẹp","सौंदर्य","ความงาม"],
+  "business": ["commerce","negocio","cửa hàng","कारोबार","ธุรกิจ"],
+  "businesses": ["commerces","negocios","cửa hàng","कारोबार","ธุรกิจ"],
+  "Search this area": ["Chercher ici","Buscar aquí","Tìm khu vực này","इस इलाके में खोजें","ค้นหาในพื้นที่นี้"],
+  "Clear filters": ["Effacer les filtres","Quitar filtros","Xóa bộ lọc","फ़िल्टर हटाएँ","ล้างตัวกรอง"],
+  "Review the website": ["Examiner le site","Revisar sitio","Xem trang web","वेबसाइट देखें","ดูเว็บไซต์"],
+  "Plan a first website": ["Préparer un premier site","Planear el primer sitio","Lên kế hoạch trang web","पहली वेबसाइट की योजना","วางแผนเว็บไซต์แรก"],
+  "Your observation": ["Votre remarque","Tu observación","Nhận xét","आपकी टिप्पणी","ข้อสังเกต"],
+  "Suggested improvement": ["Amélioration proposée","Mejora propuesta","Đề xuất cải thiện","सुधार का सुझाव","ข้อเสนอแนะ"],
+  "Copy brief": ["Copier le brief","Copiar resumen","Sao chép tóm tắt","सारांश कॉपी करें","คัดลอกข้อมูล"],
+  "Print proposal": ["Imprimer","Imprimir propuesta","In đề xuất","प्रस्ताव प्रिंट करें","พิมพ์ข้อเสนอ"],
+  "Message to the owner": ["Message au propriétaire","Mensaje al propietario","Tin nhắn cho chủ cửa hàng","मालिक को संदेश","ข้อความถึงเจ้าของ"],
+  "Copy message": ["Copier le message","Copiar mensaje","Sao chép tin nhắn","संदेश कॉपी करें","คัดลอกข้อความ"],
+  "Open email app": ["Ouvrir la messagerie","Abrir correo","Mở email","ईमेल खोलें","เปิดอีเมล"],
+};
+
+export function translate(id: Edition, en: string, de: string) {
+  if (id === "de") return de;
+  if (id === "world" || id === "uk" || id === "us") return en;
+  return labels[en]?.[column[id]] ?? en;
+}

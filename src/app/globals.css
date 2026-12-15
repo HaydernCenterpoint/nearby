@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-ink: #142a24;
+  --color-forest: #0d3b2e;
+  --color-moss: #1f5c46;
+  --color-sage: #e9eee9;
+  --color-mist: #f8f9f6;
+  --color-secondary: #43554e;
+  --color-muted: #5c6b65;
+  --color-missing: #f6c16b;
+  --color-sun: #e7b45a;
+  --color-sand: #f6ecd8;
+  --font-sans: var(--font-dm-sans);
+  --font-display: var(--font-bricolage);
+}
+
+@layer base {
+  html {
+    overflow-x: clip;
+    background: var(--color-mist);
+    color: var(--color-ink);
+    scroll-behavior: smooth;
+    font-variant-numeric: tabular-nums;
+  }
+
+  body {
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: var(--color-sun);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-moss);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .btn-primary, .btn-quiet {
+    display: inline-flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 8px;
+    padding: 12px 20px;
+    font-weight: 500;
+    transition: background-color 160ms ease-out, border-color 160ms ease-out, transform 160ms ease-out;
+  }
+
+  .btn-primary {
+    background: var(--color-forest);
+    color: #fdfcf7;
+  }
+
+  .btn-primary:hover {
+    background: var(--color-moss);
+  }
+
+  .btn-primary:active {
+    transform: translateY(1px);
+  }
+
+  .btn-quiet {
+    border: 1px solid rgb(20 42 36 / 0.2);
+    color: var(--color-forest);
+  }
+
+  .btn-quiet:hover {
+    border-color: rgb(20 42 36 / 0.45);
+    background: rgb(255 255 255 / 0.6);
+  }
+
+  .hairline {
+    border-color: rgb(20 42 36 / 0.1);
+  }
+}
+
+button:not(:disabled), select {
+  cursor: pointer;
+}
+
+@media print {
+  body:has(.business-review[open]) {
+    background: white;
+  }
+
+  main:has(.business-review[open]), main:has(.business-review[open]) section,
+  .business-review[open] {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  main:has(.business-review[open]) > header,
+  section:has(.business-review[open]) > :not(dialog),
+  .business-review::backdrop {
+    display: none;
+  }
+}

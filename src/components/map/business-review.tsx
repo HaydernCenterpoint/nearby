@@ -1,0 +1,123 @@
+import { useEdition } from "@/components/edition";
+import { useEffect, useRef, useState } from "react";
+import { ArrowSquareOut, ClipboardText, Copy, EnvelopeSimple, Globe, MapPin, Phone, Printer, X } from "@phosphor-icons/react";
+import { initialDraft, ownerMessage, projectBrief, type Draft } from "@/lib/proposal";
+import { categoryName, type Place } from "@/lib/places";
+
+export type { Draft } from "@/lib/proposal";
+
+type Props = {
+  place: Place;
+  draft?: Draft;
+  onChange: (draft: Draft) => void;
+  onClose: () => void;
+};
+
+const field = "mt-2 block w-full resize-y rounded-lg border border-ink/20 bg-white p-3 text-base leading-relaxed font-normal text-ink placeholder:text-muted sm:text-sm";
+
+export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: Props) {
+  const { t, de } = useEdition();
+  const draft = savedDraft ?? initialDraft(place, de);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [feedback, setFeedback] = useState("");
+  const [manualCopy, setManualCopy] = useState("");
+  const suggested = ownerMessage(place, draft, de);
+  const message = draft.message ?? suggested;
+  const subject = t(`A website idea for ${place.name}`, `Eine Website-Idee für ${place.name}`);
+  const email = `mailto:${place.email || ""}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+
+  useEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    return () => element.close();
+  }, []);
+
+  function edit(changes: Partial<Draft>) {
+    setFeedback("");
+    setManualCopy("");
+    onChange({ ...draft, ...changes });
+  }
+
+  async function copy(value: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setManualCopy("");
+      setFeedback(t(`${label} copied.`, label === "Brief" ? "Briefing kopiert." : "Nachricht kopiert."));
+    } catch {
+      setManualCopy(value);
+      setFeedback(t("Select the text below and copy it manually.", "Markiere und kopiere den folgenden Text manuell."));
+    }
+  }
+
+  return (
+    <dialog ref={dialog} onCancel={onClose} aria-labelledby="business-name"
+      className="business-review fixed inset-0 m-auto max-h-[92dvh] w-[min(940px,95vw)] max-w-none overflow-y-auto overscroll-contain rounded-2xl bg-white text-ink shadow-lg backdrop:bg-ink/40">
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-ink/10 bg-white px-5 py-4 sm:px-7 print:hidden">
+        <div className="min-w-0">
+          <p className="text-sm text-moss">{categoryName(place.category, de)}</p>
+          <h2 id="business-name" className="font-display text-2xl leading-tight font-semibold tracking-tight wrap-anywhere sm:text-3xl">{place.name}</h2>
+        </div>
+        <button type="button" aria-label={t("Close business details", "Details schließen")} onClick={onClose} className="grid size-10 shrink-0 place-items-center rounded-lg bg-mist hover:bg-sage"><X size={18} /></button>
+      </div>
+      <div className="grid md:grid-cols-2 print:hidden">
+        <div className="min-w-0 p-5 sm:p-6">
+          <div className="flex flex-col items-start gap-2 border-b border-ink/10 pb-5 text-sm text-moss [&_a]:inline-flex [&_a]:min-h-7 [&_a]:items-center [&_a]:gap-2 [&_a]:font-medium [&_a]:hover:underline [&_svg]:shrink-0">
+            <a href={place.mapsUrl} target="_blank" rel="noopener noreferrer" className="wrap-anywhere">
+              <MapPin size={18} aria-hidden="true" />{place.address === "Address not provided" ? t("View map listing", "Karteneintrag öffnen") : place.address}<ArrowSquareOut size={18} aria-hidden="true" />
+            </a>
+            {place.website ? (
+              <a href={place.website} target="_blank" rel="noopener noreferrer nofollow" className="wrap-anywhere">
+                <Globe size={18} aria-hidden="true" />{new URL(place.website).hostname.replace(/^www\./, "")}<ArrowSquareOut size={18} aria-hidden="true" />
+              </a>
+            ) : <span className="inline-flex items-center gap-2 text-[#855413]"><Globe size={18} aria-hidden="true" />{t("No website listed", "Keine Website angegeben")}</span>}
+            {place.phone && <a href={`tel:${place.phone.replace(/[^+\d]/g, "")}`}><Phone size={18} aria-hidden="true" />{place.phone}</a>}
+            {place.email && <span className="flex items-center gap-2 wrap-anywhere"><EnvelopeSimple size={18} aria-hidden="true" />{place.email}</span>}
+            {place.hours.length > 0 && <details className="w-full text-secondary"><summary className="cursor-pointer py-1">{t("Opening hours", "Öffnungszeiten")}</summary>{place.hours.map((line) => <p key={line} className="mt-1 wrap-anywhere">{line}</p>)}</details>}
+          </div>
+          <h3 className="mt-5 font-display text-xl font-semibold tracking-tight">{place.website ? t("Review the website", "Website prüfen") : t("Plan a first website", "Erste Website planen")}</h3>
+          <p className="mt-1 text-sm leading-relaxed text-secondary">
+            {place.website ? t("Open the site above. How easily can a customer find what they need on a phone?", "Öffne die Website. Wie leicht finden Kunden auf dem Handy, was sie suchen?") : t("Check whether they have a site elsewhere. Which customer question could a page answer?", "Prüfe, ob bereits eine Website existiert. Welche Kundenfrage könnte die Seite beantworten?")}
+          </p>
+          <label className="mt-4 block text-sm font-semibold">{t("Your observation", "Deine Beobachtung")} <span className="font-normal text-muted">(optional)</span>
+            <textarea value={draft.note} onChange={(e) => edit({ note: e.target.value })} maxLength={450} rows={2} className={field} placeholder={t("Write one sentence for the owner…", "Schreib einen Satz für den Inhaber…")} />
+          </label>
+          <label className="mt-4 block text-sm font-semibold">{t("Suggested improvement", "Verbesserungsvorschlag")}
+            <textarea value={draft.idea} onChange={(e) => edit({ idea: e.target.value })} maxLength={700} rows={4} className={field} />
+          </label>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" className="btn-quiet min-h-11 px-4 text-sm" onClick={() => copy(projectBrief(place, draft, de), "Brief")}><ClipboardText size={18} aria-hidden="true" />{t("Copy brief", "Briefing kopieren")}</button>
+            <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-moss hover:bg-mist disabled:opacity-50" disabled={!draft.idea.trim()} onClick={() => window.print()}><Printer size={18} aria-hidden="true" />{t("Print proposal", "Angebot drucken")}</button>
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-muted">{t("Paste the brief into chat for a tailored homepage concept.", "Füge das Briefing für einen individuellen Entwurf in den Chat ein.")}</p>
+        </div>
+        <div className="min-w-0 bg-mist p-5 sm:p-6">
+          <label htmlFor="message" className="font-display text-xl font-semibold tracking-tight">{t("Message to the owner", "Nachricht an den Inhaber")}</label>
+          <p className="mt-1 text-sm leading-relaxed text-secondary">{t("Personalize your introduction and add a preview link if you have one.", "Passe die Einleitung an und füge gegebenenfalls einen Link zur Vorschau hinzu.")}</p>
+          <textarea id="message" className={`${field} mt-4 min-h-72`} rows={13} maxLength={2000} value={message} onChange={(e) => edit({ message: e.target.value })} />
+          {draft.message !== undefined && draft.message !== suggested && (
+            <button type="button" className="mt-2 text-sm font-semibold text-moss underline underline-offset-4" onClick={() => edit({ message: undefined })}>{t("Replace with the latest suggestion", "Aktuellen Vorschlag übernehmen")}</button>
+          )}
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <button type="button" disabled={!message.trim()} className="btn-primary min-h-11 px-4 text-sm disabled:opacity-50" onClick={() => copy(message, "Message")}><Copy size={18} aria-hidden="true" />{t("Copy message", "Nachricht kopieren")}</button>
+            {message.trim() && <a href={email} className="btn-quiet min-h-11 px-4 text-sm"><EnvelopeSimple size={18} aria-hidden="true" />{t("Open email app", "E-Mail-App öffnen")}</a>}
+          </div>
+          <p className="mt-3 text-xs leading-relaxed text-muted">{!place.email && t("Add the recipient in your email app. ", "Füge den Empfänger in deiner E-Mail-App hinzu. ")}{t("Drafts last until you leave this map.", "Entwürfe bleiben erhalten, bis du die Karte verlässt.")}</p>
+        </div>
+      </div>
+      <div role="status" className="sticky bottom-0 bg-forest px-5 py-3 text-sm font-medium text-white empty:hidden print:hidden">
+        {feedback}
+        {manualCopy && <textarea readOnly aria-label={t("Text to copy", "Text zum Kopieren")} value={manualCopy} onFocus={(event) => event.target.select()} className={field} />}
+      </div>
+      <article className="hidden print:block">
+        <p className="text-sm font-medium text-moss">{t("Website proposal", "Website-Angebot")}</p>
+        <h1 className="mt-4 font-display text-5xl font-semibold tracking-tight wrap-anywhere">{place.name}</h1>
+        {place.website && <p className="mt-2 wrap-anywhere">{place.website}</p>}
+        {draft.note.trim() && <p className="mt-10 text-lg whitespace-pre-wrap wrap-anywhere">{draft.note}</p>}
+        <h2 className="mt-10 border-t hairline pt-6 font-display text-2xl font-semibold">{place.website ? t("A homepage refresh", "Neugestaltung der Startseite") : t("A one-page website", "Eine kompakte Website")}</h2>
+        <p className="mt-3 text-lg whitespace-pre-wrap wrap-anywhere">{draft.idea}</p>
+        <h2 className="mt-10 font-display text-2xl font-semibold">{t("Next step", "Nächster Schritt")}</h2>
+        <p className="mt-3 text-lg">{t("If this would help your customers, reply to request a homepage mockup. We can agree on the scope, timeline and fee before work begins.", "Bei Interesse sende ich Ihnen gern einen Entwurf. Umfang, Zeitplan und Preis vereinbaren wir vor Projektbeginn.")}</p>
+      </article>
+    </dialog>
+  );
+}

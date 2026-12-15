@@ -1,0 +1,84 @@
+import { CopyText } from "@/components/edition";
+import Link from "next/link";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { ArrowRight, SignOut } from "@phosphor-icons/react/dist/ssr";
+import { auth } from "@/lib/auth";
+import { SiteHeader } from "@/components/site-header";
+
+export const metadata = { title: "Your account | Nearby" };
+export const instant = false;
+
+export default async function AccountPage() {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) redirect("/sign-in");
+
+  const { user } = session;
+
+  return (
+    <main className="account-page min-h-dvh">
+      <SiteHeader />
+      <section className="account-shell mx-auto w-full max-w-[1080px] px-5 pt-10 pb-24 md:px-10 md:pt-16">
+        <div className="mt-5 flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h1 className="font-display text-5xl leading-[0.98] font-semibold tracking-[-0.045em] md:text-6xl">
+              <CopyText en="Your account" de="Dein Konto" />
+            </h1>
+            <p className="mt-4 wrap-anywhere text-lg text-secondary"><CopyText en="Signed in as" de="Angemeldet als" /> {user.email}</p>
+          </div>
+          <SignOutButton />
+        </div>
+
+        <div className="account-grid mt-14 grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+          <article className="account-cta rounded-2xl bg-forest p-6 text-white md:p-8">
+            <h2 className="max-w-[15ch] font-display text-3xl leading-[1.06] font-medium tracking-[-0.03em] md:text-4xl">
+              <CopyText en="Find a business nearby" de="Finde einen Betrieb in deiner Nähe" />
+            </h2>
+            <p className="mt-4 max-w-[36ch] leading-relaxed text-white/70">
+              <CopyText en="Open a business on the map to review its website and prepare a proposal." de="Wähle einen Betrieb auf der Karte, um die Website zu prüfen und ein Angebot vorzubereiten." />
+            </p>
+            <Link href="/map" className="mt-6 inline-flex min-h-11 items-center gap-2 font-medium hover:underline focus-visible:outline-white"><CopyText en="Open the map" de="Karte öffnen" /> <ArrowRight size={18} aria-hidden="true" /></Link>
+          </article>
+          <aside className="account-details flex flex-col rounded-2xl border hairline bg-white p-6 md:p-8">
+            <h2 className="font-display text-2xl font-medium"><CopyText en="Account details" de="Kontodaten" /></h2>
+            <dl className="mt-6 space-y-5">
+              <div>
+                <dt className="text-sm text-muted">Name</dt>
+                <dd className="mt-1 break-words font-semibold">{user.name || <CopyText en="Not set yet" de="Nicht angegeben" />}</dd>
+              </div>
+              <div>
+                <dt className="text-sm text-muted"><CopyText en="Email" de="E-Mail" /></dt>
+                <dd className="mt-1 break-words font-semibold">{user.email}</dd>
+              </div>
+              <div>
+                <dt className="text-sm text-muted"><CopyText en="Email status" de="E-Mail-Status" /></dt>
+                <dd className="mt-1 font-semibold">{user.emailVerified ? <CopyText en="Verified" de="Bestätigt" /> : <CopyText en="Not verified" de="Nicht bestätigt" />}</dd>
+              </div>
+            </dl>
+            <Link href="/" className="mt-auto inline-flex min-h-11 items-center gap-2 self-start pt-8 text-sm font-semibold text-moss underline-offset-4 hover:underline">
+              <CopyText en="Back to the home page" de="Zur Startseite" />
+              <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          </aside>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function SignOutButton() {
+  return (
+    <form action={signOut}>
+      <button type="submit" className="btn-quiet text-sm">
+        <SignOut size={18} aria-hidden="true" />
+        <CopyText en="Sign out" de="Abmelden" />
+      </button>
+    </form>
+  );
+}
+
+async function signOut() {
+  "use server";
+  await auth.api.signOut({ headers: await headers() });
+  redirect("/");
+}
