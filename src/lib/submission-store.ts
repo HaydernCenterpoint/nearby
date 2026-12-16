@@ -3,6 +3,7 @@ import Database from "better-sqlite3";
 import { mkdirSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { normalizeSubmission, type Submission, type SubmissionResult } from "./submissions";
+import { getD1 } from "./cloudflare-db";
 
 let database: Database.Database | null = null;
 
@@ -47,20 +48,39 @@ function toSubmission(row: Row): Submission {
   };
 }
 
-export function listPublicSubmissions(): Submission[] {
+export async function listPublicSubmissions(): Promise<Submission[]> {
+  const d1 = await getD1();
+  if (d1) {
+    const result = await d1.prepare("SELECT id, name, category, address, lat, lng, website, phone, status, created_at FROM business_submissions WHERE status = 'approved' ORDER BY id DESC LIMIT 500").all<Row>();
+    return result.results.map(toSubmission);
+  }
   const rows = open().prepare("SELECT id, name, category, address, lat, lng, website, phone, status, created_at FROM business_submissions WHERE status = 'approved' ORDER BY id DESC LIMIT 500").all() as Row[];
   return rows.map(toSubmission);
 }
 
-export function listUserSubmissions(userId: string): Submission[] {
+export async function listUserSubmissions(userId: string): Promise<Submission[]> {
+  const d1 = await getD1();
+  if (d1) {
+    const result = await d1.prepare("SELECT id, name, category, address, lat, lng, website, phone, status, created_at FROM business_submissions WHERE user_id = ? ORDER BY id DESC LIMIT 100").bind(userId).all<Row>();
+    return result.results.map(toSubmission);
+  }
   const rows = open().prepare("SELECT id, name, category, address, lat, lng, website, phone, status, created_at FROM business_submissions WHERE user_id = ? ORDER BY id DESC LIMIT 100").all(userId) as Row[];
   return rows.map(toSubmission);
 }
 
-export function createSubmission(userId: string, raw: unknown): SubmissionResult {
+export async function createSubmission(userId: string, raw: unknown): Promise<SubmissionResult> {
   const parsed = normalizeSubmission(raw);
   if (!parsed.ok) return parsed;
   const value = parsed.value;
+  const d1 = await getD1();
+  if (d1) {
+    const duplicate = await d1.prepare("SELECT id FROM business_submissions WHERE lower(trim(name)) = lower(?) AND abs(lat - ?) < 0.001 AND abs(lng - ?) < 0.001 LIMIT 1").bind(value.name, value.lat, value.lng).first<{ id: number }>();
+    if (duplicate) return { ok: false, error: "A business with this name is already listed at this location." };
+    const result = await d1.prepare("INSERT INTO business_submissions (user_id, name, category, address, lat, lng, website, phone) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(userId, value.name, value.category, value.address, value.lat, value.lng, value.website || null, value.phone || null).run();
+    const row = await d1.prepare("SELECT id, name, category, address, lat, lng, website, phone, status, created_at FROM business_submissions WHERE id = ?").bind(result.meta.last_row_id).first<Row>();
+    if (!row) return { ok: false, error: "Couldn’t read the saved business." };
+    return { ok: true, submission: toSubmission(row) };
+  }
   const db = open();
   const duplicate = db.prepare(
     "SELECT id FROM business_submissions WHERE lower(trim(name)) = lower(?) AND abs(lat - ?) < 0.001 AND abs(lng - ?) < 0.001 LIMIT 1",

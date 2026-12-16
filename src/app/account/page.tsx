@@ -9,14 +9,14 @@ import { listUserSubmissions } from "@/lib/submission-store";
 import { AgentTokens } from "@/components/agent-tokens";
 
 export const metadata = { title: "Your account | Nearby" };
-export const instant = false;
+export const instant = process.env.NEARBY_CLOUDFLARE === "1" ? undefined : false;
 
 export default async function AccountPage() {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/sign-in");
 
   const { user } = session;
-  const submissions = listUserSubmissions(user.id);
+  const submissions = await listUserSubmissions(user.id);
   const agentEndpoint = new URL("/api/mcp", process.env.BETTER_AUTH_URL || "http://localhost:3000").toString();
 
   return (

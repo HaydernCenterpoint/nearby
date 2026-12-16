@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
   try {
-    const result = createSubmission(session.user.id, body);
+    const result = await createSubmission(session.user.id, body);
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
     return NextResponse.json({ place: submissionToPlace(result.submission), submission: result.submission }, { status: 201 });
   } catch {

@@ -4,7 +4,7 @@ import { userIdForAgentToken } from "@/lib/mcp-store";
 
 export async function POST(request: Request) {
   const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? null;
-  const userId = userIdForAgentToken(token);
+  const userId = await userIdForAgentToken(token);
   if (!userId) {
     return NextResponse.json({ error: "Invalid or missing agent token. Create one on your Nearby account page." }, { status: 401 });
   }
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, { status: 400 });
   }
-  const result = handleMcpPayload(payload, userId);
+  const result = await handleMcpPayload(payload, userId);
   if (result.status === 202) return new NextResponse(null, { status: 202 });
   return NextResponse.json(result.body, { status: result.status, headers: { "Cache-Control": "no-store" } });
 }

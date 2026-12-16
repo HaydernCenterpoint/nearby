@@ -23,6 +23,21 @@ Requires Node.js 20 or newer.
 
 `npm run dev` creates the SQLite file at `data/app.db` automatically. Without a configured email provider, sign-in codes print in the terminal running the dev server. These codes and test accounts are for local use only.
 
+## Live on Cloudflare Workers
+
+The full Nearby app runs at **https://nearby.wilk-6dc.workers.dev/** with the same home page, map, sign-in, community submissions, account page, and authenticated MCP endpoint at `/api/mcp`. The read-only public agent Worker remains at `https://nearby-agent.wilk-6dc.workers.dev/mcp`.
+
+The Workers deployment uses the OpenNext Cloudflare adapter and Cloudflare D1 database `nearby-main` for Better Auth tables, community submissions, and agent tokens. The `DB` binding is configured in `wrangler.jsonc`. Local development keeps the SQLite path.
+
+Build and deploy with:
+
+```bash
+npm run build:cloudflare
+npm run deploy:cloudflare
+```
+
+The Cloudflare build disables Next.js Cache Components because OpenNext does not fully support them on Workers yet. `npm run build` still uses the original local configuration. Set `BETTER_AUTH_URL` to the public origin and configure Cloudflare secrets for `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, and optional Google credentials before relying on production sign-in.
+
 ## Enable real email and Google sign-in
 
 **Email:** Create a [Resend](https://resend.com) account, verify a sending domain, then set `RESEND_API_KEY` and `EMAIL_FROM` in `.env.local`. Until a domain is verified, Resend's `onboarding@resend.dev` sender only delivers to the account owner's address.
@@ -106,7 +121,7 @@ Map search shows business name, category, address, website, phone, rating, open 
 
 ## Before going live
 
-The app uses SQLite on the local filesystem. On a serverless host such as Vercel, replace it with a hosted database. Add bot protection, per-inbox and per-IP email throttling, and a privacy policy. Run `npm run build` to check production compilation.
+Local development uses SQLite on the local filesystem. The Cloudflare deployment uses D1 for auth, submissions, and agent tokens. Add bot protection, per-inbox and per-IP email throttling, and a privacy policy before opening public sign-up. Run `npm run build` and `npm run build:cloudflare` to check both builds.
 
 ## Not built yet
 

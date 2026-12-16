@@ -5,7 +5,7 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { SignInForm } from "@/components/auth/sign-in-form";
 
 export const metadata = { title: "Sign in | Nearby" };
-export const instant = false;
+export const instant = process.env.NEARBY_CLOUDFLARE === "1" ? undefined : false;
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const next = (await searchParams).next;

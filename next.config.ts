@@ -3,8 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   devIndicators: false,
-  cacheComponents: true,
-  partialPrefetching: true,
+  cacheComponents: process.env.NEARBY_CLOUDFLARE !== "1",
+  partialPrefetching: process.env.NEARBY_CLOUDFLARE !== "1",
   serverExternalPackages: ["better-sqlite3"],
   images: {
     remotePatterns: [{ protocol: "https", hostname: "places.googleapis.com", pathname: "/v1/**" }],

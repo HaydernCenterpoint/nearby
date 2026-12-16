@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SubmitBusinessForm } from "@/components/map/submit-business-form";
 
 export const metadata = { title: "Add a business | Nearby" };
-export const instant = false;
+export const instant = process.env.NEARBY_CLOUDFLARE === "1" ? undefined : false;
 
 export default async function SubmitPage() {
   const session = await auth.api.getSession({ headers: await headers() });

@@ -11,7 +11,7 @@ async function sessionUser() {
 export async function GET() {
   const user = await sessionUser();
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
-  return NextResponse.json({ tokens: listAgentTokens(user.id) }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ tokens: await listAgentTokens(user.id) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
-  const created = createAgentToken(user.id, body?.label);
+  const created = await createAgentToken(user.id, body?.label);
   return NextResponse.json(created, { status: 201, headers: { "Cache-Control": "no-store" } });
 }
 
@@ -36,6 +36,6 @@ export async function DELETE(request: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
-  if (!revokeAgentToken(user.id, body?.id)) return NextResponse.json({ error: "Token not found." }, { status: 404 });
+  if (!(await revokeAgentToken(user.id, body?.id))) return NextResponse.json({ error: "Token not found." }, { status: 404 });
   return NextResponse.json({ ok: true });
 }

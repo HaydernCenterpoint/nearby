@@ -54,8 +54,8 @@ export const AGENT_TOOLS = [
 type RpcRequest = { jsonrpc?: unknown; id?: unknown; method?: unknown; params?: unknown };
 type ToolResult = { content: { type: "text"; text: string }[]; structuredContent?: unknown; isError?: boolean };
 
-function allBusinesses(): Place[] {
-  const community = listPublicSubmissions().map(submissionToPlace);
+async function allBusinesses(): Promise<Place[]> {
+  const community = (await listPublicSubmissions()).map(submissionToPlace);
   const sample = daNang.map(openPlace).filter((place): place is Place => place !== null);
   return [...community, ...sample].sort((a, b) => compareLocalPlaces(a, b, DEFAULT_CENTER));
 }
@@ -64,14 +64,14 @@ function jsonTool(value: unknown, isError = false): ToolResult {
   return { content: [{ type: "text", text: JSON.stringify(value, null, 2) }], structuredContent: value, isError };
 }
 
-function search(args: Record<string, unknown>) {
+async function search(args: Record<string, unknown>) {
   const query = typeof args.query === "string" ? args.query.trim().toLowerCase() : "";
   const words = query.split(/\s+/).filter(Boolean);
   const category = typeof args.category === "string" ? args.category : "all";
   const website = typeof args.website === "string" ? args.website : "any";
   const rawLimit = typeof args.limit === "number" ? args.limit : 10;
   const limit = Math.min(50, Math.max(1, Math.floor(Number.isFinite(rawLimit) ? rawLimit : 10)));
-  const places = allBusinesses().filter((place) => {
+  const places = (await allBusinesses()).filter((place) => {
     if (website === "listed" && !place.website) return false;
     if (website === "missing" && place.website) return false;
     if (category !== "all" && businessType(place.category) !== (category as PlaceCategory)) return false;
@@ -83,16 +83,16 @@ function search(args: Record<string, unknown>) {
   return { count: places.length, businesses: places.slice(0, limit) };
 }
 
-function callTool(name: string, args: Record<string, unknown>, userId: string): ToolResult {
-  if (name === "search_businesses") return jsonTool(search(args));
+async function callTool(name: string, args: Record<string, unknown>, userId: string): Promise<ToolResult> {
+  if (name === "search_businesses") return jsonTool(await search(args));
   if (name === "get_business") {
     const id = typeof args.id === "string" ? args.id : "";
-    const place = allBusinesses().find((item) => item.id === id);
+    const place = (await allBusinesses()).find((item) => item.id === id);
     return place ? jsonTool(place) : jsonTool({ error: "Business not found." }, true);
   }
   if (name === "create_proposal") {
     const id = typeof args.id === "string" ? args.id : "";
-    const place = allBusinesses().find((item) => item.id === id);
+    const place = (await allBusinesses()).find((item) => item.id === id);
     if (!place) return jsonTool({ error: "Business not found." }, true);
     const draft = initialDraft(place);
     if (typeof args.note === "string") draft.note = args.note.trim().slice(0, 450);
@@ -102,14 +102,14 @@ function callTool(name: string, args: Record<string, unknown>, userId: string): 
     });
   }
   if (name === "submit_business") {
-    const result = createSubmission(userId, args);
+    const result = await createSubmission(userId, args);
     if (!result.ok) return jsonTool({ error: result.error }, true);
     return jsonTool({ submission: result.submission, business: submissionToPlace(result.submission) });
   }
   return jsonTool({ error: `Unknown tool: ${name}` }, true);
 }
 
-function handleOne(request: RpcRequest, userId: string): { response?: unknown; notification?: boolean } {
+async function handleOne(request: RpcRequest, userId: string): Promise<{ response?: unknown; notification?: boolean }> {
   if (!request || typeof request !== "object" || request.jsonrpc !== "2.0" || typeof request.method !== "string") {
     return { response: { jsonrpc: "2.0", id: request?.id ?? null, error: { code: -32600, message: "Invalid Request" } } };
   }
@@ -130,18 +130,18 @@ function handleOne(request: RpcRequest, userId: string): { response?: unknown; n
   if (request.method === "tools/call") {
     const name = typeof params.name === "string" ? params.name : "";
     const args = params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments) ? params.arguments as Record<string, unknown> : {};
-    return respond(callTool(name, args, userId));
+    return respond(await callTool(name, args, userId));
   }
   if (isNotification) return { notification: true };
   return { response: { jsonrpc: "2.0", id: request.id, error: { code: -32601, message: "Method not found" } } };
 }
 
-export function handleMcpPayload(payload: unknown, userId: string): { body: unknown | null; status: number } {
+export async function handleMcpPayload(payload: unknown, userId: string): Promise<{ body: unknown | null; status: number }> {
   if (Array.isArray(payload)) {
     if (payload.length === 0) return { body: { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid Request" } }, status: 400 };
-    const results = payload.map((item) => handleOne(item as RpcRequest, userId).response).filter(Boolean);
+    const results = (await Promise.all(payload.map((item) => handleOne(item as RpcRequest, userId)))).map((item) => item.response).filter(Boolean);
     return { body: results.length ? results : null, status: results.length ? 200 : 202 };
   }
-  const result = handleOne(payload as RpcRequest, userId);
+  const result = await handleOne(payload as RpcRequest, userId);
   return { body: result.response ?? null, status: result.response ? 200 : 202 };
 }
