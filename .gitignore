@@ -15,6 +15,9 @@
 
 # next.js
 /.next/
+/.open-next/
+/.wrangler/
+/.cf-dist/
 /out/
 
 # production
@@ -26,6 +29,11 @@
 
 # local app data
 /data/
+
+# Cloudflare agent Worker
+/cloudflare/nearby-agent/node_modules/
+/cloudflare/nearby-agent/.wrangler/
+/cloudflare/nearby-agent/dist/
 
 # debug
 npm-debug.log*

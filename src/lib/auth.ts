@@ -4,6 +4,7 @@ import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
 import { mkdirSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 function openDatabase() {
   const configured = process.env.DATABASE_PATH || "app.db";
@@ -39,8 +40,11 @@ async function sendSignInCode({ email, otp }: { email: string; otp: string }) {
 }
 
 function createAuth() {
+  const d1 = (() => {
+    try { return (getCloudflareContext().env as { DB?: unknown }).DB; } catch { return undefined; }
+  })();
   return betterAuth({
-    database: openDatabase(),
+    database: (d1 as ReturnType<typeof openDatabase> | undefined) ?? openDatabase(),
     secret: process.env.BETTER_AUTH_SECRET || (process.env.NODE_ENV === "production" ? undefined : "dev-only-secret-change-before-deploying-0000"),
     baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
     socialProviders: googleConfigured

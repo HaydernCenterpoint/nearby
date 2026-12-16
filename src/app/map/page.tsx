@@ -1,19 +1,25 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { SiteHeader } from "@/components/site-header";
 import { ExploreMap } from "@/components/map/explore-map";
 import daNang from "@/lib/da-nang.json";
 import { openPlace } from "@/lib/open-places";
+import { listPublicSubmissions } from "@/lib/submission-store";
+import { submissionToPlace } from "@/lib/submissions";
 
 export const metadata = {
   title: "Explore businesses | Nearby",
   description: "Find businesses nearby, review their websites and prepare a personal proposal.",
 };
+export const instant = false;
 
-export default function MapPage() {
+export default async function MapPage() {
+  await connection();
   const mapsApiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "";
   const mapsMapId = process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || "";
   const google = mapsApiKey && mapsMapId && process.env.GOOGLE_MAPS_SERVER_API_KEY;
-  const initialPlaces = google ? [] : daNang.map(openPlace).filter((place) => place !== null);
+  const communityPlaces = (await listPublicSubmissions()).map(submissionToPlace);
+  const initialPlaces = google ? communityPlaces : [...communityPlaces, ...daNang.map(openPlace).filter((place) => place !== null)];
   return (
     <main className="map-page flex h-dvh min-h-[600px] flex-col sm:min-h-[512px]">
       <Suspense fallback={<div className="h-14" />}>

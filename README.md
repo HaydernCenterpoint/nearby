@@ -23,6 +23,21 @@ Requires Node.js 20 or newer.
 
 `npm run dev` creates the SQLite file at `data/app.db` automatically. Without a configured email provider, sign-in codes print in the terminal running the dev server. These codes and test accounts are for local use only.
 
+## Live on Cloudflare Workers
+
+The full Nearby app runs at **https://nearby.wilk-6dc.workers.dev/** with the same home page, map, sign-in, community submissions, account page, and authenticated MCP endpoint at `/api/mcp`. The read-only public agent Worker remains at `https://nearby-agent.wilk-6dc.workers.dev/mcp`.
+
+The Workers deployment uses the OpenNext Cloudflare adapter and Cloudflare D1 database `nearby-main` for Better Auth tables, community submissions, and agent tokens. The `DB` binding is configured in `wrangler.jsonc`. Local development keeps the SQLite path.
+
+Build and deploy with:
+
+```bash
+npm run build:cloudflare
+npm run deploy:cloudflare
+```
+
+The Cloudflare build disables Next.js Cache Components because OpenNext does not fully support them on Workers yet. `npm run build` still uses the original local configuration. Set `BETTER_AUTH_URL` to the public origin and configure Cloudflare secrets for `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, and optional Google credentials before relying on production sign-in.
+
 ## Enable real email and Google sign-in
 
 **Email:** Create a [Resend](https://resend.com) account, verify a sending domain, then set `RESEND_API_KEY` and `EMAIL_FROM` in `.env.local`. Until a domain is verified, Resend's `onboarding@resend.dev` sender only delivers to the account owner's address.
@@ -41,6 +56,63 @@ Google and email sign-in use the same account when their verified email addresse
 The default map uses Leaflet and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the ODbL. `src/lib/da-nang.json` is a selection from the December 14, 2026 extract. Typed areas use Nominatim. Browser coordinates are rounded to three decimals for location searches. The [regional Overpass service](https://ovp.dresel.systems/) returns up to 300 nearby shops, services and offices within 1 km. When unavailable, a bounded Nominatim search returns a smaller set for the current query or category, defaulting to restaurants. The app labels limited results. Public endpoints suit low-volume local testing. Follow the [tile policy](https://operations.osmfoundation.org/policies/tiles/) and [Nominatim policy](https://operations.osmfoundation.org/policies/nominatim/) when choosing production providers.
 
 Run `npm run test:places` for the offline place search and proposal checks.
+
+## Add a missing business
+
+Signed-in users can choose **Add a business** on the map or open `/submit`. Enter the name, category, coordinates, and optional address, website, and phone. The browser can fill coordinates from the current location. New listings appear on the map and in agent search with a **Community submitted** label, and the account page lists each user's submissions.
+
+Submissions are validated on the client and server. The server rejects invalid coordinates, unsafe website protocols, malformed phone numbers, and duplicate names at the same location. New listings are published immediately; moderation is not included yet.
+
+## Generate a website demo and contact the owner
+
+The main loop is on the home page and map. Choose **Find a business**, open a listing, add an observation, and choose **Generate a website demo**. The server sends the verified listing facts and observation to OpenAI with a strict structured-output prompt. The result is saved to SQLite locally or Cloudflare D1 in production and opens at `/demo/[id]` as a public, clearly marked speculative concept.
+
+The demo is rendered from plain structured fields, so it can never inject generated HTML or scripts. The prompt forbids inventing prices, awards, years in business, staff, testimonials, or menu items. The same result includes an owner email subject and body. **Open email app** opens a `mailto:` draft with the public demo link; the user sends it from their own email client.
+
+Set the server-side OpenAI key before generating demos:
+
+```bash
+# Local
+OPENAI_API_KEY=sk-...
+OPENAI_MODEL=gpt-4.1-mini
+
+# Cloudflare Workers
+npx wrangler secret put OPENAI_API_KEY --name nearby
+```
+
+`OPENAI_MODEL` is optional. The default is `gpt-4.1-mini`; choose a model available to your OpenAI project. The key stays server-side and is never sent to the browser. Without it, the UI explains that AI demo generation is not connected yet.
+
+## Agent plugin (MCP)
+
+Nearby exposes a remote MCP server over Streamable HTTP using JSON-RPC 2.0. Sign in, open `/account`, and create a personal token under **Connect an agent**. Copy the client config or use the endpoint and token in any MCP-compatible client:
+
+```json
+{
+  "mcpServers": {
+    "nearby": {
+      "url": "http://localhost:3000/api/mcp",
+      "headers": { "Authorization": "Bearer YOUR_TOKEN" }
+    }
+  }
+}
+```
+
+The authenticated endpoint provides four tools:
+
+- `search_businesses` finds listings by name, category, address, and website status.
+- `get_business` returns full public details for one listing.
+- `create_proposal` prepares a website brief, subject line, and owner message using the existing proposal generator.
+- `submit_business` adds a missing business as the token owner, using the same validation and duplicate rules as the web form.
+
+Tokens are shown once, stored as SHA-256 hashes, track their last use, and can be revoked from the account page. Set `BETTER_AUTH_URL` to the public app origin so the account page displays the production endpoint.
+
+### Public read-only Cloudflare Worker
+
+The standalone Worker in `cloudflare/nearby-agent` is deployed at `https://nearby-agent.wilk-6dc.workers.dev/mcp` with a read-only snapshot of the 20 bundled Đà Nẵng listings. It exposes `search_businesses`, `get_business`, and `create_proposal` without authentication or writes. Use it for demos and public discovery; use the authenticated app endpoint for user submissions and current community listings.
+
+Opening the Worker URL in a browser shows setup instructions. MCP clients connect with `POST` JSON-RPC requests; browsers send `GET`, so the two requests receive different responses on the same endpoint.
+
+Run the Worker checks with `npm run test:agent`. Rebuild its listing snapshot with `npm run build:data` inside `cloudflare/nearby-agent`, test locally with `npm run dev`, and deploy with `npm run deploy` after authenticating Wrangler.
 
 ### Repeatable browser smoke check
 
@@ -68,8 +140,8 @@ Map search shows business name, category, address, website, phone, rating, open 
 
 ## Before going live
 
-The app uses SQLite on the local filesystem. On a serverless host such as Vercel, replace it with a hosted database. Add bot protection, per-inbox and per-IP email throttling, and a privacy policy. Run `npm run build` to check production compilation.
+Local development uses SQLite on the local filesystem. The Cloudflare deployment uses D1 for auth, submissions, and agent tokens. Add bot protection, per-inbox and per-IP email throttling, and a privacy policy before opening public sign-up. Run `npm run build` and `npm run build:cloudflare` to check both builds.
 
 ## Not built yet
 
-Business profiles, community submissions, owner inbox, contracts, and payments.
+Business profiles, moderation queue, owner inbox, contracts, and payments.

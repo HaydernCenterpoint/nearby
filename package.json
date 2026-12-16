@@ -6,10 +6,16 @@
     "predev": "npm run db:migrate",
     "dev": "next dev",
     "build": "next build",
+    "build:cloudflare": "node scripts/build-cloudflare.mjs",
+    "preview:cloudflare": "opennextjs-cloudflare preview",
+    "deploy:cloudflare": "opennextjs-cloudflare deploy",
     "prestart": "npm run db:migrate",
     "start": "next start",
     "lint": "eslint",
     "test:places": "tsx scripts/check-places.ts",
+    "test:submissions": "tsx scripts/check-submissions.ts",
+    "test:demos": "tsx scripts/check-demos.ts",
+    "test:agent": "npm --prefix cloudflare/nearby-agent test",
     "test:ui": "python scripts/smoke-ui.py",
     "db:migrate": "tsx scripts/migrate.ts"
   },
@@ -27,6 +33,7 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.21.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/better-sqlite3": "^9.6.0",
     "@types/leaflet": "^1.9.23",
@@ -37,6 +44,7 @@
     "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.173.1"
   }
 }

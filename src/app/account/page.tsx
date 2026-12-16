@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { ArrowRight, SignOut } from "@phosphor-icons/react/dist/ssr";
 import { auth } from "@/lib/auth";
 import { SiteHeader } from "@/components/site-header";
+import { listUserSubmissions } from "@/lib/submission-store";
+import { AgentTokens } from "@/components/agent-tokens";
 
 export const metadata = { title: "Your account | Nearby" };
 export const instant = false;
@@ -14,6 +16,8 @@ export default async function AccountPage() {
   if (!session) redirect("/sign-in");
 
   const { user } = session;
+  const submissions = await listUserSubmissions(user.id);
+  const agentEndpoint = new URL("/api/mcp", process.env.BETTER_AUTH_URL || "http://localhost:3000").toString();
 
   return (
     <main className="account-page min-h-dvh">
@@ -38,6 +42,10 @@ export default async function AccountPage() {
               <CopyText en="Open a business on the map to review its website and prepare a proposal." de="Wähle einen Betrieb auf der Karte, um die Website zu prüfen und ein Angebot vorzubereiten." />
             </p>
             <Link href="/map" className="mt-6 inline-flex min-h-11 items-center gap-2 font-medium hover:underline focus-visible:outline-white"><CopyText en="Open the map" de="Karte öffnen" /> <ArrowRight size={18} aria-hidden="true" /></Link>
+            <div className="mt-6 border-t border-white/15 pt-6">
+              <p className="text-sm text-white/75">Know a business that is missing from the map?</p>
+              <Link href="/submit" className="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4 focus-visible:outline-white">Add a business <ArrowRight size={18} aria-hidden="true" /></Link>
+            </div>
           </article>
           <aside className="account-details flex flex-col rounded-2xl border hairline bg-white p-6 md:p-8">
             <h2 className="font-display text-2xl font-medium"><CopyText en="Account details" de="Kontodaten" /></h2>
@@ -61,6 +69,22 @@ export default async function AccountPage() {
             </Link>
           </aside>
         </div>
+        <section aria-labelledby="your-submissions" className="mt-10 rounded-2xl border hairline bg-white p-6 md:p-8">
+          <h2 id="your-submissions" className="font-display text-2xl font-medium">Your submissions</h2>
+          {submissions.length === 0 ? (
+            <p className="mt-3 text-secondary">You haven’t added a business yet.</p>
+          ) : (
+            <ul className="mt-5 divide-y divide-ink/10">
+              {submissions.map((submission) => (
+                <li key={submission.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <div className="min-w-0"><p className="font-semibold wrap-anywhere">{submission.name}</p><p className="text-sm text-secondary wrap-anywhere">{submission.category}{submission.address && ` · ${submission.address}`}</p></div>
+                  <span className="rounded-full bg-sage px-3 py-1 text-xs font-semibold capitalize text-forest">{submission.status}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <AgentTokens endpoint={agentEndpoint} />
       </section>
     </main>
   );

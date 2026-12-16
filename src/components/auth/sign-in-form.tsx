@@ -8,7 +8,7 @@ import { authClient } from "@/lib/auth-client";
 
 const inputClass = "min-h-12 w-full rounded-lg border border-ink/20 bg-white px-4 text-base text-ink placeholder:text-muted focus:border-moss focus:outline-none focus:ring-2 focus:ring-moss/25 disabled:opacity-60";
 
-export function SignInForm({ googleEnabled }: { googleEnabled: boolean }) {
+export function SignInForm({ googleEnabled, destination = "/account" }: { googleEnabled: boolean; destination?: string }) {
   const { t } = useEdition();
   const router = useRouter();
   const [step, setStep] = useState<"email" | "code">("email");
@@ -24,7 +24,7 @@ export function SignInForm({ googleEnabled }: { googleEnabled: boolean }) {
     setBusy("google");
     const { error: googleError } = await authClient.signIn.social({
       provider: "google",
-      callbackURL: "/account",
+      callbackURL: destination,
       errorCallbackURL: "/sign-in",
     });
     if (googleError) {
@@ -70,7 +70,7 @@ export function SignInForm({ googleEnabled }: { googleEnabled: boolean }) {
       setError(t("That code did not work. Check the latest email or send a new code.", "Der Code ist ungültig. Prüfe die letzte E-Mail oder fordere einen neuen Code an."));
       return;
     }
-    router.push("/account");
+    router.push(destination);
     router.refresh();
   }
 
