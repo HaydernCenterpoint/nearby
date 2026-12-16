@@ -40,9 +40,9 @@ const copy: Record<Edition, LandingCopy> = {
     lede: "Repérez les commerces de votre quartier, examinez leur site et proposez une amélioration utile à leurs clients.",
     stepsTitle: "De la carte à la proposition", stepsLede: "Partez d’un besoin concret.",
     steps: [
-      {title:"Repérez un commerce", body:"Cherchez par ville ou par activité. Vérifiez si la fiche indique un site web."},
-      {title:"Essayez le site", body:"Sur votre téléphone, essayez de réserver et notez les étapes compliquées."},
-      {title:"Contactez le propriétaire", body:"Présentez votre idée et demandez si la personne souhaite voir une maquette."},
+      {title:"Trouvez un commerce", body:"Cherchez une ville, utilisez votre position ou explorez la carte. Vérifiez si un site est indiqué."},
+      {title:"Créez une démo avec l’IA", body:"Ajoutez votre observation. OpenAI propose une page d’accueil adaptée à ce commerce."},
+      {title:"Contactez le propriétaire", body:"Ouvrez la démo, personnalisez le message et envoyez le lien depuis votre messagerie."},
     ],
     pitchTitle:"Que recherchent les clients ?", pitchLede:"Deux exemples pour engager la conversation.",
     examples:[
@@ -58,9 +58,9 @@ const copy: Record<Edition, LandingCopy> = {
     lede: "Descubre negocios locales, revisa sus sitios web y propón una página que ayude a sus clientes.",
     stepsTitle: "Del mapa a la propuesta", stepsLede: "Empieza por una necesidad concreta.",
     steps: [
-      {title:"Busca un negocio", body:"Busca por ciudad o sector y comprueba si hay un sitio web en la ficha."},
-      {title:"Revisa la página", body:"Intenta reservar desde el móvil y apunta lo que te cuesta encontrar."},
-      {title:"Contacta al propietario", body:"Sugiere una mejora y pregunta si quiere ver un boceto."},
+      {title:"Encuentra un negocio", body:"Busca una ciudad, usa tu ubicación o explora el mapa. Comprueba si hay una web en la ficha."},
+      {title:"Crea una demo con IA", body:"Añade tu observación. OpenAI propone una página de inicio adaptada al negocio."},
+      {title:"Contacta al propietario", body:"Abre la demo, personaliza el mensaje y envía el enlace desde tu correo."},
     ],
     pitchTitle: "¿Qué necesitan sus clientes?", pitchLede: "Dos formas de empezar la conversación.",
     examples: [
@@ -76,9 +76,9 @@ const copy: Record<Edition, LandingCopy> = {
     lede:"Khám phá các cửa hàng, xem trang web của họ và đề xuất cách giúp khách hàng dễ tìm thông tin hơn.",
     stepsTitle:"Từ bản đồ đến đề xuất", stepsLede:"Bắt đầu bằng một nhu cầu cụ thể.",
     steps:[
-      {title:"Tìm cửa hàng", body:"Tìm theo thành phố hoặc ngành nghề và kiểm tra liên kết trang web."},
-      {title:"Xem trang web", body:"Thử đặt lịch trên điện thoại và ghi lại những bước bất tiện."},
-      {title:"Liên hệ chủ cửa hàng", body:"Chia sẻ ý tưởng và hỏi xem họ có muốn xem bản phác thảo không."},
+      {title:"Tìm doanh nghiệp", body:"Tìm thành phố, dùng vị trí của bạn hoặc khám phá bản đồ. Kiểm tra xem có trang web chưa."},
+      {title:"Tạo bản demo bằng AI", body:"Thêm nhận xét của bạn. OpenAI đề xuất trang chủ phù hợp với doanh nghiệp."},
+      {title:"Liên hệ chủ doanh nghiệp", body:"Mở bản demo, cá nhân hóa lời nhắn và gửi liên kết bằng ứng dụng email."},
     ],
     pitchTitle:"Khách hàng cần gì?", pitchLede:"Hai ví dụ để bắt đầu cuộc trò chuyện.",
     examples:[
@@ -94,9 +94,9 @@ const copy: Record<Edition, LandingCopy> = {
     lede:"स्थानीय कारोबार खोजें, उनकी वेबसाइट देखें और ग्राहकों के लिए उसे बेहतर बनाने का सुझाव दें।",
     stepsTitle:"नक्शे से प्रस्ताव तक", stepsLede:"शुरुआत एक छोटी ज़रूरत से करें।",
     steps:[
-      {title:"कारोबार खोजें", body:"शहर या काम के आधार पर खोजें और देखें कि वेबसाइट दर्ज है या नहीं।"},
-      {title:"वेबसाइट देखें", body:"फ़ोन पर बुकिंग करके देखें और मुश्किल कदमों को नोट करें।"},
-      {title:"मालिक से बात करें", body:"अपना सुझाव दें और पूछें कि क्या वे नमूना देखना चाहेंगे।"},
+      {title:"कारोबार खोजें", body:"शहर खोजें, अपनी जगह इस्तेमाल करें या नक्शा देखें। जाँचें कि वेबसाइट दर्ज है या नहीं।"},
+      {title:"AI से डेमो बनाएँ", body:"अपनी टिप्पणी जोड़ें। OpenAI इस कारोबार के लिए होमपेज का सुझाव बनाएगा।"},
+      {title:"मालिक से संपर्क करें", body:"डेमो खोलें, संदेश अपने हिसाब से बदलें और ईमेल ऐप से लिंक भेजें।"},
     ],
     pitchTitle:"ग्राहकों को क्या चाहिए?", pitchLede:"बात शुरू करने के दो उदाहरण।",
     examples:[
@@ -112,9 +112,9 @@ const copy: Record<Edition, LandingCopy> = {
     lede:"ค้นหาธุรกิจในท้องถิ่น ดูเว็บไซต์ และเสนอแนวทางที่ช่วยให้ลูกค้าใช้งานได้ง่ายขึ้น",
     stepsTitle:"จากแผนที่สู่ข้อเสนอ",stepsLede:"เริ่มต้นจากสิ่งที่ลูกค้าต้องการ",
     steps:[
-      {title:"ค้นหาธุรกิจ",body:"ค้นหาตามเมืองหรือประเภทธุรกิจ แล้วดูว่ามีเว็บไซต์ระบุไว้หรือไม่"},
-      {title:"ดูเว็บไซต์",body:"ลองจองผ่านมือถือและจดขั้นตอนที่ยุ่งยาก"},
-      {title:"ติดต่อเจ้าของ",body:"เสนอแนวคิดและถามว่าอยากดูแบบร่างหรือไม่"},
+      {title:"ค้นหาธุรกิจ",body:"ค้นหาเมือง ใช้ตำแหน่งของคุณ หรือสำรวจแผนที่ แล้วดูว่ามีเว็บไซต์ระบุไว้หรือไม่"},
+      {title:"สร้างเดโมด้วย AI",body:"เพิ่มข้อสังเกตของคุณ OpenAI จะเสนอหน้าแรกที่เหมาะกับธุรกิจนี้"},
+      {title:"ติดต่อเจ้าของ",body:"เปิดเดโม ปรับข้อความ แล้วส่งลิงก์ผ่านแอปอีเมลของคุณ"},
     ],
     pitchTitle:"ลูกค้าต้องการอะไร",pitchLede:"สองตัวอย่างสำหรับเริ่มบทสนทนา",
     examples:[
@@ -127,18 +127,18 @@ const copy: Record<Edition, LandingCopy> = {
   },
   world: {
     tagline: "Web design · Client discovery",
-    titleA: "Your next client",
-    titleB: "is out there.",
-    lede: "Explore local businesses around the world, see what their customers need, and pitch a website worth building.",
-    stepsTitle: "From map pin to proposal",
-    stepsLede: "Three steps between spotting a local business and sending an idea worth opening.",
+    titleA: "Help a local business",
+    titleB: "take the next step.",
+    lede: "Find a business anywhere, use AI to generate a tailored website demo, and send the owner a thoughtful way to start a conversation.",
+    stepsTitle: "From local discovery to a real conversation",
+    stepsLede: "Find a business worth helping, generate a tailored demo with OpenAI, then make it easy for the owner to say yes to a chat.",
     steps: [
-      { title: "Find a business", body: "Search a city or use your location. Filter by trade and see which listings already have a website." },
-      { title: "Review the website", body: "Try one customer task on your phone. Note what slows people down and sketch what would make it easier." },
-      { title: "Reach out to the owner", body: "Write a short, personal introduction. Ask if they would like to see your idea before you send a proposal." },
+      { title: "Find a business", body: "Search any city, use your location, or explore the map. See what the listing has and what might be missing." },
+      { title: "Generate a demo with AI", body: "Add what you noticed. OpenAI turns the listing into a clear homepage concept with a useful next step." },
+      { title: "Contact the owner", body: "Open the demo, personalize the note, and send the preview link from your email app." },
     ],
-    pitchTitle: "What would help their customers?",
-    pitchLede: "Two everyday starting points. One has a website. The other has no site listed.",
+    pitchTitle: "A useful starting point for every kind of local business",
+    pitchLede: "Generate a specific idea from what is already known. The owner can see the value before committing to a project.",
     examples: [
       { badge: "Website listed", icon: Globe, title: "Make the good thing easier to find", body: "Try booking a haircut on your phone. If the calendar is five taps away, show how it could take one.", chips: ["Book in one tap", "Clear prices"] },
       { badge: "No website listed", icon: GlobeX, title: "Give the first click somewhere to land", body: "Check whether the café already has a page. If not, sketch one with the menu, opening hours and directions in reach.", chips: ["Menu up front", "Hours and directions"] },
@@ -152,15 +152,15 @@ const copy: Record<Edition, LandingCopy> = {
   },
   uk: {
     tagline: "UK edition · Web design client finder",
-    titleA: "Your next client",
-    titleB: "is close to home.",
-    lede: "From Soho barbers to Brighton bakeries, find local businesses and pitch a website their customers will love using.",
+    titleA: "Help a local business",
+    titleB: "stand out online.",
+    lede: "Find a business from Soho to Brighton, generate a tailored website demo with OpenAI, and send the owner a friendly idea they can see.",
     stepsTitle: "A proper start, in three steps",
-    stepsLede: "Spot a local business, see what its website is missing, and write a note the owner will actually read.",
+    stepsLede: "Spot a local business, make a demo that fits it, and write a note the owner will actually read.",
     steps: [
-      { title: "Find a local gem", body: "Search a town or use your location. Filter by trade and see which listings have a website listed." },
-      { title: "Give the site a once-over", body: "Try one customer job on your phone. Note what gets in the way, then sketch the page that gets it done." },
-      { title: "Send a friendly hello", body: "Keep it personal and brief. Ask whether the owner would like to see your idea before sending a proposal." },
+      { title: "Find a local gem", body: "Search a town, use your location, or explore the map. Filter by trade and see what the listing has." },
+      { title: "Make a demo with AI", body: "Add your observation. OpenAI drafts a tailored homepage concept built only from known details." },
+      { title: "Send a friendly hello", body: "Open the preview and send the owner a short note with the link from your email app." },
     ],
     pitchTitle: "What would help their customers?",
     pitchLede: "Two very British starting points: a barber with a website that could do more, and a café with no site at all.",
@@ -177,15 +177,15 @@ const copy: Record<Edition, LandingCopy> = {
   },
   us: {
     tagline: "US edition · Web design client finder",
-    titleA: "Your next client",
-    titleB: "is closer than you think.",
-    lede: "From Brooklyn slice shops to LA studios, find local businesses and pitch a website that pulls its weight.",
+    titleA: "Help a local business",
+    titleB: "level up online.",
+    lede: "From Brooklyn slice shops to LA studios, find a local business, generate a tailored demo with OpenAI, and send the owner something they can actually see.",
     stepsTitle: "Three steps. Zero guesswork.",
-    stepsLede: "Find a local business, test its website like a customer, and send the owner an idea they can picture.",
+    stepsLede: "Find a local business, make a homepage concept that fits, and give the owner an easy next step.",
     steps: [
-      { title: "Find a business", body: "Search a city or use your location. Filter by category and see which listings already have a website." },
-      { title: "Take the site for a spin", body: "Try one customer task on your phone. Note what slows you down and sketch a homepage that fixes it." },
-      { title: "Make the ask", body: "Write a short, friendly intro. Ask if the owner wants to see your idea before you send a proposal." },
+      { title: "Find a business", body: "Search a city, use your location, or explore the map. Filter by category and see what is listed." },
+      { title: "Generate a demo with AI", body: "Add what you noticed. OpenAI drafts a specific homepage concept from the business details." },
+      { title: "Make the ask", body: "Open the demo and email the owner a short note with the preview link." },
     ],
     pitchTitle: "What would help their customers?",
     pitchLede: "Two main-street starting points: a barbershop with a site that could pull its weight, and a coffee shop without one.",
@@ -204,13 +204,13 @@ const copy: Record<Edition, LandingCopy> = {
     tagline: "Deutschland-Ausgabe · Webdesign-Kunden finden",
     titleA: "Finde deinen",
     titleB: "nächsten Webauftrag.",
-    lede: "Entdecke lokale Betriebe, prüfe ihre Websites und pitch ihnen eine bessere Idee.",
+    lede: "Entdecke lokale Betriebe, lass mit OpenAI einen passenden Website-Entwurf erstellen und schick dem Inhaber eine persönliche Nachricht.",
     stepsTitle: "Vom Kartenpunkt zum Angebot",
     stepsLede: "Drei Schritte von der ersten Idee bis zur Nachricht, die ein Inhaber wirklich lesen möchte.",
     steps: [
-      { title: "Betrieb finden", body: "Suche in einer Stadt oder in deiner Nähe. Filtere nach Branche und sieh nach, ob eine Website angegeben ist." },
-      { title: "Website prüfen", body: "Probiere eine Kundenaufgabe am Handy aus. Notiere, was bremst, und skizziere, was es leichter macht." },
-      { title: "Inhaber ansprechen", body: "Schreib eine kurze, persönliche Nachricht. Frag, ob Interesse an deinem Entwurf besteht, bevor du ein Angebot schickst." },
+      { title: "Betrieb finden", body: "Suche in einer Stadt, nutze deinen Standort oder erkunde die Karte. Sieh nach, was der Eintrag schon hat." },
+      { title: "Entwurf mit KI erstellen", body: "Ergänze deine Beobachtung. OpenAI entwirft eine passende Startseite aus den bekannten Angaben." },
+      { title: "Inhaber ansprechen", body: "Öffne den Entwurf, passe deine Nachricht an und sende den Link aus deinem E-Mail-Programm." },
     ],
     pitchTitle: "Was hilft der Kundschaft?",
     pitchLede: "Zwei typische Ausgangslagen: Ein Friseur hat eine Website, die mehr leisten könnte. Das Café hat noch keine.",
@@ -254,7 +254,7 @@ export function Landing({ children }: { children: ReactNode }) {
 
   const action = (
     <Link href="/map" className="atlas-action">
-      {t("Explore the map", "Karte öffnen")}
+      {t("Find a business", "Betrieb finden")}
       <ArrowRight size={20} weight="bold" aria-hidden="true" />
     </Link>
   );

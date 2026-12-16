@@ -14,6 +14,7 @@
     "lint": "eslint",
     "test:places": "tsx scripts/check-places.ts",
     "test:submissions": "tsx scripts/check-submissions.ts",
+    "test:demos": "tsx scripts/check-demos.ts",
     "test:agent": "npm --prefix cloudflare/nearby-agent test",
     "test:ui": "python scripts/smoke-ui.py",
     "db:migrate": "tsx scripts/migrate.ts"

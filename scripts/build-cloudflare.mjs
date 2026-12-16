@@ -6,6 +6,7 @@ const pages = [
   "src/app/map/page.tsx",
   "src/app/sign-in/page.tsx",
   "src/app/submit/page.tsx",
+  "src/app/demo/[id]/page.tsx",
 ];
 const originals = new Map(pages.map((file) => [file, readFileSync(file, "utf8")]));
 const instantLine = /^export const instant = .*;\r?\n/m;

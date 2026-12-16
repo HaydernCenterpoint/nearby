@@ -1,6 +1,6 @@
 import { useEdition } from "@/components/edition";
 import { useEffect, useRef, useState } from "react";
-import { ArrowSquareOut, ClipboardText, Copy, EnvelopeSimple, Globe, MapPin, Phone, Printer, X } from "@phosphor-icons/react";
+import { ArrowSquareOut, CircleNotch, ClipboardText, Copy, EnvelopeSimple, Globe, MapPin, Phone, Printer, Sparkle, X } from "@phosphor-icons/react";
 import { initialDraft, ownerMessage, projectBrief, type Draft } from "@/lib/proposal";
 import { categoryName, type Place } from "@/lib/places";
 
@@ -21,10 +21,15 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
   const dialog = useRef<HTMLDialogElement>(null);
   const [feedback, setFeedback] = useState("");
   const [manualCopy, setManualCopy] = useState("");
+  const [demo, setDemo] = useState<{ id: string; emailSubject: string; emailBody: string } | null>(null);
+  const [generating, setGenerating] = useState(false);
+  const [demoError, setDemoError] = useState("");
   const suggested = ownerMessage(place, draft, de);
   const message = draft.message ?? suggested;
   const subject = t(`A website idea for ${place.name}`, `Eine Website-Idee für ${place.name}`);
   const email = `mailto:${place.email || ""}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+  const demoMessage = demo ? `${demo.emailBody}\n\nOpen the preview: ${typeof window === "undefined" ? "/demo/" : window.location.origin + "/demo/"}${demo.id}` : "";
+  const demoEmail = demo ? `mailto:${place.email || ""}?subject=${encodeURIComponent(demo.emailSubject)}&body=${encodeURIComponent(demoMessage)}` : email;
 
   useEffect(() => {
     const element = dialog.current!;
@@ -46,6 +51,24 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
     } catch {
       setManualCopy(value);
       setFeedback(t("Select the text below and copy it manually.", "Markiere und kopiere den folgenden Text manuell."));
+    }
+  }
+
+  async function generateDemo() {
+    setGenerating(true);
+    setDemoError("");
+    try {
+      const response = await fetch("/api/demos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...place, note: draft.note }) });
+      const data = await response.json();
+      if (!response.ok) {
+        setDemoError(data.error || "Couldn’t generate the demo. Try again.");
+        return;
+      }
+      setDemo({ id: data.demo.id, emailSubject: data.demo.demo.emailSubject, emailBody: data.demo.demo.emailBody });
+    } catch {
+      setDemoError("Couldn’t reach Nearby. Check your connection and try again.");
+    } finally {
+      setGenerating(false);
     }
   }
 
@@ -86,10 +109,16 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
             <textarea value={draft.idea} onChange={(e) => edit({ idea: e.target.value })} maxLength={700} rows={4} className={field} />
           </label>
           <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" disabled={generating || Boolean(demo)} className="btn-primary min-h-11 px-4 text-sm disabled:opacity-60" onClick={generateDemo}>
+              {generating ? <CircleNotch size={18} className="animate-spin" aria-hidden="true" /> : <Sparkle size={18} aria-hidden="true" />}
+              {generating ? t("Generating with AI…", "KI erstellt Entwurf…") : demo ? t("Demo ready", "Entwurf bereit") : t("Generate a website demo", "Website-Entwurf erstellen")}
+            </button>
             <button type="button" className="btn-quiet min-h-11 px-4 text-sm" onClick={() => copy(projectBrief(place, draft, de), "Brief")}><ClipboardText size={18} aria-hidden="true" />{t("Copy brief", "Briefing kopieren")}</button>
             <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-moss hover:bg-mist disabled:opacity-50" disabled={!draft.idea.trim()} onClick={() => window.print()}><Printer size={18} aria-hidden="true" />{t("Print proposal", "Angebot drucken")}</button>
           </div>
           <p className="mt-2 text-xs leading-relaxed text-muted">{t("Paste the brief into chat for a tailored homepage concept.", "Füge das Briefing für einen individuellen Entwurf in den Chat ein.")}</p>
+          {demoError && <p role="alert" className="mt-3 rounded-lg bg-sand px-3 py-2 text-sm">{demoError === "AI demo generation is not configured. Add OPENAI_API_KEY on the server." ? t("AI demo generation isn’t connected on this deployment yet. The server needs an OPENAI_API_KEY.", "Die KI-Demo ist in dieser Bereitstellung noch nicht verbunden. Auf dem Server fehlt ein OPENAI_API_KEY.") : demoError}</p>}
+          {demo && <div role="status" className="mt-4 rounded-xl border border-moss/25 bg-sage p-4"><p className="text-sm font-semibold">Your demo is ready.</p><p className="mt-1 text-xs leading-relaxed text-secondary">Open the public preview, then use the email on the right to introduce it to the owner.</p><a href={`/demo/${demo.id}`} target="_blank" rel="noreferrer" className="btn-primary mt-3 min-h-10 px-4 text-sm"><ArrowSquareOut size={18} aria-hidden="true" />Open website demo</a></div>}
         </div>
         <div className="min-w-0 bg-mist p-5 sm:p-6">
           <label htmlFor="message" className="font-display text-xl font-semibold tracking-tight">{t("Message to the owner", "Nachricht an den Inhaber")}</label>
@@ -99,8 +128,8 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
             <button type="button" className="mt-2 text-sm font-semibold text-moss underline underline-offset-4" onClick={() => edit({ message: undefined })}>{t("Replace with the latest suggestion", "Aktuellen Vorschlag übernehmen")}</button>
           )}
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <button type="button" disabled={!message.trim()} className="btn-primary min-h-11 px-4 text-sm disabled:opacity-50" onClick={() => copy(message, "Message")}><Copy size={18} aria-hidden="true" />{t("Copy message", "Nachricht kopieren")}</button>
-            {message.trim() && <a href={email} className="btn-quiet min-h-11 px-4 text-sm"><EnvelopeSimple size={18} aria-hidden="true" />{t("Open email app", "E-Mail-App öffnen")}</a>}
+            <button type="button" disabled={!(demo ? demoMessage : message).trim()} className="btn-primary min-h-11 px-4 text-sm disabled:opacity-50" onClick={() => copy(demo ? demoMessage : message, "Message")}><Copy size={18} aria-hidden="true" />{t("Copy message", "Nachricht kopieren")}</button>
+            {(demo ? demoMessage : message).trim() && <a href={demoEmail} className="btn-quiet min-h-11 px-4 text-sm"><EnvelopeSimple size={18} aria-hidden="true" />{t("Open email app", "E-Mail-App öffnen")}</a>}
           </div>
           <p className="mt-3 text-xs leading-relaxed text-muted">{!place.email && t("Add the recipient in your email app. ", "Füge den Empfänger in deiner E-Mail-App hinzu. ")}{t("Drafts last until you leave this map.", "Entwürfe bleiben erhalten, bis du die Karte verlässt.")}</p>
         </div>

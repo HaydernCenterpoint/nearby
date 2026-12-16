@@ -9,7 +9,7 @@ import { listUserSubmissions } from "@/lib/submission-store";
 import { AgentTokens } from "@/components/agent-tokens";
 
 export const metadata = { title: "Your account | Nearby" };
-export const instant = process.env.NEARBY_CLOUDFLARE === "1" ? undefined : false;
+export const instant = false;
 
 export default async function AccountPage() {
   const session = await auth.api.getSession({ headers: await headers() });

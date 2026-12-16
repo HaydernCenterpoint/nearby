@@ -11,7 +11,7 @@ export const metadata = {
   title: "Explore businesses | Nearby",
   description: "Find businesses nearby, review their websites and prepare a personal proposal.",
 };
-export const instant = process.env.NEARBY_CLOUDFLARE === "1" ? undefined : false;
+export const instant = false;
 
 export default async function MapPage() {
   await connection();

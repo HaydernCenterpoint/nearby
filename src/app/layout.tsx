@@ -5,6 +5,7 @@ import "./globals.css";
 import "./atlas.css";
 import "./panorama.css";
 import "./folio.css";
+import "./demo.css";
 
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",

@@ -63,6 +63,25 @@ Signed-in users can choose **Add a business** on the map or open `/submit`. Ente
 
 Submissions are validated on the client and server. The server rejects invalid coordinates, unsafe website protocols, malformed phone numbers, and duplicate names at the same location. New listings are published immediately; moderation is not included yet.
 
+## Generate a website demo and contact the owner
+
+The main loop is on the home page and map. Choose **Find a business**, open a listing, add an observation, and choose **Generate a website demo**. The server sends the verified listing facts and observation to OpenAI with a strict structured-output prompt. The result is saved to SQLite locally or Cloudflare D1 in production and opens at `/demo/[id]` as a public, clearly marked speculative concept.
+
+The demo is rendered from plain structured fields, so it can never inject generated HTML or scripts. The prompt forbids inventing prices, awards, years in business, staff, testimonials, or menu items. The same result includes an owner email subject and body. **Open email app** opens a `mailto:` draft with the public demo link; the user sends it from their own email client.
+
+Set the server-side OpenAI key before generating demos:
+
+```bash
+# Local
+OPENAI_API_KEY=sk-...
+OPENAI_MODEL=gpt-4.1-mini
+
+# Cloudflare Workers
+npx wrangler secret put OPENAI_API_KEY --name nearby
+```
+
+`OPENAI_MODEL` is optional. The default is `gpt-4.1-mini`; choose a model available to your OpenAI project. The key stays server-side and is never sent to the browser. Without it, the UI explains that AI demo generation is not connected yet.
+
 ## Agent plugin (MCP)
 
 Nearby exposes a remote MCP server over Streamable HTTP using JSON-RPC 2.0. Sign in, open `/account`, and create a personal token under **Connect an agent**. Copy the client config or use the endpoint and token in any MCP-compatible client:
