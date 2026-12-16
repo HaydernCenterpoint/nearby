@@ -1,0 +1,15 @@
+{
+  "name": "nearby-agent",
+  "private": true,
+  "type": "module",
+  "version": "0.2.0",
+  "scripts": {
+    "build:data": "node ../../scripts/build-worker.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/worker.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.61.0"
+  }
+}

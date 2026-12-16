@@ -42,6 +42,42 @@ The default map uses Leaflet and [© OpenStreetMap contributors](https://www.ope
 
 Run `npm run test:places` for the offline place search and proposal checks.
 
+## Add a missing business
+
+Signed-in users can choose **Add a business** on the map or open `/submit`. Enter the name, category, coordinates, and optional address, website, and phone. The browser can fill coordinates from the current location. New listings appear on the map and in agent search with a **Community submitted** label, and the account page lists each user's submissions.
+
+Submissions are validated on the client and server. The server rejects invalid coordinates, unsafe website protocols, malformed phone numbers, and duplicate names at the same location. New listings are published immediately; moderation is not included yet.
+
+## Agent plugin (MCP)
+
+Nearby exposes a remote MCP server over Streamable HTTP using JSON-RPC 2.0. Sign in, open `/account`, and create a personal token under **Connect an agent**. Copy the client config or use the endpoint and token in any MCP-compatible client:
+
+```json
+{
+  "mcpServers": {
+    "nearby": {
+      "url": "http://localhost:3000/api/mcp",
+      "headers": { "Authorization": "Bearer YOUR_TOKEN" }
+    }
+  }
+}
+```
+
+The authenticated endpoint provides four tools:
+
+- `search_businesses` finds listings by name, category, address, and website status.
+- `get_business` returns full public details for one listing.
+- `create_proposal` prepares a website brief, subject line, and owner message using the existing proposal generator.
+- `submit_business` adds a missing business as the token owner, using the same validation and duplicate rules as the web form.
+
+Tokens are shown once, stored as SHA-256 hashes, track their last use, and can be revoked from the account page. Set `BETTER_AUTH_URL` to the public app origin so the account page displays the production endpoint.
+
+### Public read-only Cloudflare Worker
+
+The standalone Worker in `cloudflare/nearby-agent` is deployed at `https://nearby-agent.wilk-6dc.workers.dev/mcp` with a read-only snapshot of the 20 bundled Đà Nẵng listings. It exposes `search_businesses`, `get_business`, and `create_proposal` without authentication or writes. Use it for demos and public discovery; use the authenticated app endpoint for user submissions and current community listings.
+
+Run the Worker checks with `npm run test:agent`. Rebuild its listing snapshot with `npm run build:data` inside `cloudflare/nearby-agent`, test locally with `npm run dev`, and deploy with `npm run deploy` after authenticating Wrangler.
+
 ### Repeatable browser smoke check
 
 With the dev server running, install Python Playwright once and run the UI check:
@@ -72,4 +108,4 @@ The app uses SQLite on the local filesystem. On a serverless host such as Vercel
 
 ## Not built yet
 
-Business profiles, community submissions, owner inbox, contracts, and payments.
+Business profiles, moderation queue, owner inbox, contracts, and payments.

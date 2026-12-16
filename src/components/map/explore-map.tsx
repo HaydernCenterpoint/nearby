@@ -4,8 +4,9 @@ import { useEdition } from "@/components/edition";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import Link from "next/link";
 import {
-  ArrowLeft, ArrowRight, Bread, CaretDown, CaretRight, CircleNotch, Coffee, CrosshairSimple,
+  ArrowLeft, ArrowRight, Bread, CaretDown, CaretRight, CircleNotch, Coffee, CrosshairSimple, Plus,
   ForkKnife, Globe, GlobeX, ListBullets, MagnifyingGlass, MapPin, MapTrifold, Scissors,
   Star, Storefront, X,
 } from "@phosphor-icons/react";
@@ -171,6 +172,9 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces }: Props) {
         <button type="button" onClick={locate} disabled={loading} className="btn-quiet hidden shrink-0 bg-white px-5 text-sm disabled:opacity-60 sm:inline-flex">
           <CrosshairSimple size={18} aria-hidden="true" />{locating ? t("Locating…", "Suche…") : t("Near me", "In der Nähe")}
         </button>
+        <Link href="/submit" className="btn-quiet hidden shrink-0 items-center bg-white px-5 text-sm sm:inline-flex">
+          <Plus size={18} aria-hidden="true" />{t("Add a business", "Betrieb hinzufügen")}
+        </Link>
       </form>
       <div className="flex flex-wrap items-center gap-2 sm:justify-between">
         <div role="group" aria-label={t("Business categories", "Branchen")} className="flex w-full min-w-0 gap-1 overflow-x-auto sm:w-auto sm:flex-1">
@@ -206,6 +210,9 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces }: Props) {
           <button type="button" onClick={() => setShowMap(!showMap)} className="btn-quiet min-h-10 shrink-0 bg-white px-2 py-1 text-sm lg:hidden">
             {showMap ? <><ListBullets size={18} aria-hidden="true" className="hidden min-[370px]:inline" />{t("List", "Liste")}</> : <><MapTrifold size={18} aria-hidden="true" className="hidden min-[370px]:inline" />{t("Map", "Karte")}</>}
           </button>
+          <Link href="/submit" aria-label={t("Add a business", "Betrieb hinzufügen")} className="btn-quiet min-h-10 shrink-0 bg-white px-2 py-1 text-sm sm:hidden">
+            <Plus size={18} aria-hidden="true" />
+          </Link>
         </div>
       </div>
       {notice && (
@@ -257,6 +264,7 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces }: Props) {
                             {place.openNow !== null && <span>{place.openNow ? t("Open now", "Geöffnet") : t("Closed now", "Geschlossen")}</span>}
                           </span>}
                           <span className="flex flex-wrap items-center gap-2 text-xs font-medium">
+                            {place.source === "community" && <span className="rounded-full bg-sage px-2 py-0.5 text-forest">{t("Community submitted", "Von der Community")}</span>}
                             {place.website ? <span className="inline-flex items-center gap-2 text-moss"><Globe size={18} aria-hidden="true" />{t("Website listed", "Website angegeben")}</span>
                               : <span className="inline-flex items-center gap-2 text-[#855413]"><GlobeX size={18} aria-hidden="true" />{t("No website listed", "Keine Website angegeben")}</span>}
                             {drafts[place.id] && <span className="text-moss">{t("· Draft", "· Entwurf")}</span>}

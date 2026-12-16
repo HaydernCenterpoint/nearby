@@ -13,6 +13,7 @@ export const DEFAULT_AREA = "Đà Nẵng, Vietnam";
 
 export type Place = {
   id: string;
+  source?: "community";
   name: string;
   category: string;
   address: string;

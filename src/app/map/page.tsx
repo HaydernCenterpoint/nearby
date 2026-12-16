@@ -3,6 +3,8 @@ import { SiteHeader } from "@/components/site-header";
 import { ExploreMap } from "@/components/map/explore-map";
 import daNang from "@/lib/da-nang.json";
 import { openPlace } from "@/lib/open-places";
+import { listPublicSubmissions } from "@/lib/submission-store";
+import { submissionToPlace } from "@/lib/submissions";
 
 export const metadata = {
   title: "Explore businesses | Nearby",
@@ -13,7 +15,9 @@ export default function MapPage() {
   const mapsApiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "";
   const mapsMapId = process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || "";
   const google = mapsApiKey && mapsMapId && process.env.GOOGLE_MAPS_SERVER_API_KEY;
-  const initialPlaces = google ? [] : daNang.map(openPlace).filter((place) => place !== null);
+  const initialPlaces = google
+    ? listPublicSubmissions().map(submissionToPlace)
+    : [...listPublicSubmissions().map(submissionToPlace), ...daNang.map(openPlace).filter((place) => place !== null)];
   return (
     <main className="map-page flex h-dvh min-h-[600px] flex-col sm:min-h-[512px]">
       <Suspense fallback={<div className="h-14" />}>

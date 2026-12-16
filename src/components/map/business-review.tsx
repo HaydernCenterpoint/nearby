@@ -56,6 +56,7 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
         <div className="min-w-0">
           <p className="text-sm text-moss">{categoryName(place.category, de)}</p>
           <h2 id="business-name" className="font-display text-2xl leading-tight font-semibold tracking-tight wrap-anywhere sm:text-3xl">{place.name}</h2>
+          {place.source === "community" && <p className="mt-1 text-xs font-medium text-muted">{t("Community submitted", "Von der Community eingetragen")}</p>}
         </div>
         <button type="button" aria-label={t("Close business details", "Details schließen")} onClick={onClose} className="grid size-10 shrink-0 place-items-center rounded-lg bg-mist hover:bg-sage"><X size={18} /></button>
       </div>
