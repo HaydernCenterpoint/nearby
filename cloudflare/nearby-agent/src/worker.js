@@ -151,6 +151,74 @@ function callTool(name, args) {
   return toolResult({ error: `Unknown tool: ${name}` }, true);
 }
 
+function setupPage(url) {
+  const config = JSON.stringify({
+    mcpServers: {
+      "nearby-agent": { url: `${url.origin}/mcp` },
+    },
+  }, null, 2);
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nearby agent MCP server</title>
+  <style>
+    :root { color-scheme: light; font-family: ui-sans-serif, system-ui, sans-serif; }
+    body { margin: 0; background: #f8f9f6; color: #142a24; }
+    main { max-width: 760px; margin: 0 auto; padding: 56px 24px 72px; }
+    .eyebrow { color: #1f5c46; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    h1 { margin: 8px 0 12px; font-size: clamp(34px, 7vw, 56px); line-height: 1; letter-spacing: -.04em; }
+    p { max-width: 62ch; color: #43554e; line-height: 1.65; }
+    .card { margin-top: 28px; border: 1px solid #dce3dd; border-radius: 16px; background: white; padding: 22px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+    .label { min-width: 88px; color: #5c6b65; font-size: 14px; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    code { overflow-wrap: anywhere; }
+    pre { overflow-x: auto; margin: 14px 0 0; border-radius: 12px; background: #142a24; color: #f8f9f6; padding: 16px; font-size: 13px; line-height: 1.55; }
+    button { min-height: 40px; border: 1px solid #b9c8bd; border-radius: 8px; background: white; color: #0d3b2e; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+    button:hover { background: #e9eee9; }
+    a { color: #1f5c46; font-weight: 650; }
+    ul { padding-left: 20px; color: #43554e; line-height: 1.8; }
+    .status { min-height: 20px; color: #1f5c46; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">Nearby · MCP server</div>
+    <h1>Local business tools for your agent</h1>
+    <p>This is a JSON-RPC MCP endpoint. Opening it in a browser does not start a session. Add the URL to an MCP-compatible client and use POST requests.</p>
+    <div class="card">
+      <div class="row"><span class="label">Endpoint</span><code>${url.origin}/mcp</code><button type="button" onclick="copyValue('${url.origin}/mcp', this)">Copy</button></div>
+      <div class="row"><span class="label">Health</span><a href="/health">${url.origin}/health</a></div>
+      <div class="row"><span class="label">Tools</span><code>search_businesses · get_business · create_proposal</code></div>
+      <p>Client configuration:</p>
+      <pre id="config">${config.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")}</pre>
+      <button type="button" onclick="copyValue(document.getElementById('config').innerText, this)">Copy client config</button>
+      <div class="status" role="status" aria-live="polite"></div>
+    </div>
+    <ul>
+      <li>Read-only snapshot of 20 bundled Đà Nẵng businesses.</li>
+      <li>Search by name, category, address, or website status.</li>
+      <li>Inspect a listing and prepare a website proposal with an owner message.</li>
+    </ul>
+  </main>
+  <script>
+    async function copyValue(value, button) {
+      const status = document.querySelector('.status');
+      try {
+        await navigator.clipboard.writeText(value);
+        button.textContent = 'Copied';
+        status.textContent = 'Copied to clipboard.';
+      } catch {
+        status.textContent = 'Copy failed. Select the value and copy it manually.';
+      }
+    }
+  </script>
+</body>
+</html>`;
+}
+
 export function handleMcp(payload) {
   const one = (request) => {
     if (!request || request.jsonrpc !== "2.0" || typeof request.method !== "string") {
@@ -192,6 +260,12 @@ const handler = {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     if (url.pathname === "/health") return Response.json({ ok: true, name: "nearby-agent", businesses: places.length }, { headers });
     if (url.pathname !== "/mcp") return Response.json({ error: "Not found. MCP endpoint: /mcp" }, { status: 404, headers });
+    if (request.method === "GET" && (request.headers.get("accept") || "").includes("text/html")) {
+      return new Response(setupPage(url), {
+        status: 200,
+        headers: { ...headers, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", Vary: "Accept", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'", "X-Content-Type-Options": "nosniff" },
+      });
+    }
     if (request.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers: { ...headers, Allow: "POST, OPTIONS" } });
     if (Number(request.headers.get("content-length") || 0) > 100_000) return Response.json({ error: "Request too large" }, { status: 413, headers });
     let payload;

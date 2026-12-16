@@ -76,6 +76,8 @@ Tokens are shown once, stored as SHA-256 hashes, track their last use, and can b
 
 The standalone Worker in `cloudflare/nearby-agent` is deployed at `https://nearby-agent.wilk-6dc.workers.dev/mcp` with a read-only snapshot of the 20 bundled Đà Nẵng listings. It exposes `search_businesses`, `get_business`, and `create_proposal` without authentication or writes. Use it for demos and public discovery; use the authenticated app endpoint for user submissions and current community listings.
 
+Opening the Worker URL in a browser shows setup instructions. MCP clients connect with `POST` JSON-RPC requests; browsers send `GET`, so the two requests receive different responses on the same endpoint.
+
 Run the Worker checks with `npm run test:agent`. Rebuild its listing snapshot with `npm run build:data` inside `cloudflare/nearby-agent`, test locally with `npm run dev`, and deploy with `npm run deploy` after authenticating Wrangler.
 
 ### Repeatable browser smoke check

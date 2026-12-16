@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { handleMcp } from "../src/worker.js";
+import worker, { handleMcp } from "../src/worker.js";
 
 const initialize = handleMcp({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } });
 assert.equal(initialize.status, 200);
@@ -32,4 +32,27 @@ const batch = handleMcp([
   { jsonrpc: "2.0", method: "notifications/initialized" },
 ]);
 assert.equal(batch.body.length, 1);
+
+const browserVisit = await worker.fetch(new Request("https://nearby-agent.example/mcp", {
+  headers: { Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" },
+}));
+assert.equal(browserVisit.status, 200);
+assert.match(browserVisit.headers.get("content-type") || "", /^text\/html/);
+const page = await browserVisit.text();
+assert.match(page, /https:\/\/nearby-agent\.example\/mcp/);
+assert.match(page, /search_businesses/);
+
+const eventStream = await worker.fetch(new Request("https://nearby-agent.example/mcp", {
+  headers: { Accept: "text/event-stream" },
+}));
+assert.equal(eventStream.status, 405);
+assert.equal(eventStream.headers.get("allow"), "POST, OPTIONS");
+
+const rpc = await worker.fetch(new Request("https://nearby-agent.example/mcp", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ jsonrpc: "2.0", id: 9, method: "ping" }),
+}));
+assert.equal(rpc.status, 200);
+assert.deepEqual((await rpc.json()).result, {});
 console.log("Cloudflare agent Worker checks passed.");
