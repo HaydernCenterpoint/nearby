@@ -88,6 +88,8 @@ npx wrangler secret put OPENAI_API_KEY --name nearby
 
 ## Agent plugin (MCP)
 
+See [the agent setup guide](docs/agent-setup.md) for a working public connection, Google sign-in setup, and the authenticated workflow.
+
 Nearby exposes a remote MCP server over Streamable HTTP using JSON-RPC 2.0. Sign in, open `/account`, and create a personal token under **Connect an agent**. Copy the client config or use the endpoint and token in any MCP-compatible client:
 
 ```json
