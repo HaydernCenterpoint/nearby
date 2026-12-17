@@ -12,7 +12,7 @@ export type D1Database = {
 
 export async function getD1(): Promise<D1Database | null> {
   try {
-    const context = await getCloudflareContext({ async: true });
+    const context = getCloudflareContext();
     return (context.env as { DB?: D1Database }).DB ?? null;
   } catch {
     return null;

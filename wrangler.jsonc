@@ -1,13 +1,18 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "nearby",
+  "name": "nearby-original",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-16",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
-  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "nearby" }],
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "nearby-original" }],
   "d1_databases": [
-    { "binding": "DB", "database_name": "nearby-main", "database_id": "a06c8aec-f4b1-4341-b352-7ba4a30ad6b2" }
+    {
+      "binding": "DB",
+      "database_name": "nearby-main",
+      "database_id": "a06c8aec-f4b1-4341-b352-7ba4a30ad6b2",
+      "migrations_dir": "migrations"
+    }
   ],
   "vars": {
     "BETTER_AUTH_URL": "https://nearby.wilk-6dc.workers.dev"

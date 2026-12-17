@@ -7,6 +7,8 @@
     "dev": "next dev",
     "build": "next build",
     "build:cloudflare": "node scripts/build-cloudflare.mjs",
+    "db:migrate:d1": "wrangler d1 migrations apply DB --local --force",
+    "prepreview:cloudflare": "npm run db:migrate:d1",
     "preview:cloudflare": "opennextjs-cloudflare preview",
     "deploy:cloudflare": "opennextjs-cloudflare deploy",
     "prestart": "npm run db:migrate",
