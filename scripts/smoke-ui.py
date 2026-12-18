@@ -12,6 +12,7 @@ base = os.environ.get("NEARBY_BASE_URL", "http://localhost:3000").rstrip("/")
 editions = [
     ("world", "Normal", "en", "dawn"),
     ("uk", "English (UK)", "en-GB", "dawn"),
+    ("ua", "Українська", "uk-UA", "dawn"),
     ("fr", "Français", "fr-FR", "dawn"),
     ("de", "Deutsch", "de-DE", "dawn"),
     ("es", "Español", "es-ES", "dawn"),

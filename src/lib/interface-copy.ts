@@ -66,6 +66,6 @@ const labels: Record<string, Row> = {
 
 export function translate(id: Edition, en: string, de: string) {
   if (id === "de") return de;
-  if (id === "world" || id === "uk" || id === "us") return en;
+  if (id === "world" || id === "uk" || id === "us" || id === "ua") return en;
   return labels[en]?.[column[id]] ?? en;
 }

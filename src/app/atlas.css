@@ -65,6 +65,59 @@ html[data-edition="world"] {
   --hero-scrim: linear-gradient(90deg, rgba(4, 14, 39, 0.9) 0%, rgba(7, 26, 66, 0.64) 38%, rgba(10, 42, 100, 0.06) 76%, rgba(4, 14, 39, 0.16) 100%), linear-gradient(180deg, rgba(3, 10, 28, 0.42) 0%, transparent 28%, transparent 62%, rgba(3, 10, 28, 0.72) 100%);
 }
 
+html[data-edition="ua"] {
+  --paper: #fffdf2;
+  --color-ink: #102d4e;
+  --color-secondary: #3e526b;
+  --color-muted: #5c6b7c;
+  --color-forest: #164a72;
+  --color-moss: #1c64a0;
+  --color-sage: #fff1b8;
+  --color-mist: #f4f8f5;
+  --color-sun: #ffd64d;
+  --color-missing: #ffd64d;
+  --color-sand: #fff0ba;
+  --theme-pop: #1e68a8;
+  --theme-pop-2: #ffd64d;
+  --theme-accent: #1e68a8;
+  --theme-film: #ffe58a;
+  --theme-soft: #eef6fa;
+  --action-bg: #ffd64d;
+  --action-ink: #102d4e;
+  --action-hover: #ffe47e;
+  --logo-bg: #ffd64d;
+  --logo-dot: #164a72;
+  --logo-radius: 50%;
+  --shadow-card: 0 24px 54px -34px rgba(22, 74, 114, 0.46);
+  --border-card: rgba(16, 45, 78, 0.14);
+  --badge-listed-bg: #164a72;
+  --badge-listed-ink: #ffffff;
+  --badge-missing-bg: #ffd64d;
+  --badge-missing-ink: #102d4e;
+  --reel-aura-a: #ffd64d;
+  --reel-aura-b: #5fb2d9;
+  --frame-grade: rgba(255, 214, 77, 0.18);
+  --steps-bg: #eaf3f5;
+  --pitch-bg: #fffdf2;
+  --passport-bg: linear-gradient(135deg, #102d4e 0%, #1c64a0 58%, #d9a92c 150%);
+  --passport-ink: #ffffff;
+  --passport-sub: rgba(255, 255, 255, 0.82);
+  --passport-focus: #ffd64d;
+  --passport-active: #ffd64d;
+  --end-bg: linear-gradient(120deg, #b7d9ee 0%, #ffe584 58%, #f5cd67 100%);
+  --end-ink: #102d4e;
+  --end-sub: #38536e;
+  --ticker-bg: #164a72;
+  --ticker-ink: #ffe58a;
+  --footer-bg: #102d4e;
+  --footer-ink: #fffdf2;
+  --footer-sub: rgba(255, 253, 242, 0.72);
+  --hero-title-size: clamp(44px, 3.8vw, 68px);
+  --hero-title-weight: 650;
+  --hero-title-track: -0.055em;
+  --hero-scrim: linear-gradient(90deg, rgba(7, 24, 48, 0.9) 0%, rgba(12, 44, 75, 0.62) 40%, rgba(15, 59, 92, 0.08) 78%, rgba(7, 24, 48, 0.18) 100%), linear-gradient(180deg, rgba(5, 19, 39, 0.4) 0%, transparent 28%, transparent 62%, rgba(5, 19, 39, 0.74) 100%);
+}
+
 html[data-edition="uk"] {
   --paper: #fffaf0;
   --color-ink: #1c2a24;
