@@ -38,7 +38,7 @@ npm run deploy:cloudflare
 
 After building, run `npm run preview:cloudflare` to preview the Worker with local D1. The preview applies pending migrations from `migrations/` to local D1 first. Apply schema changes to production D1 with `npx wrangler d1 migrations apply DB --remote` before deploying.
 
-The production app Worker is named `nearby-original`. The small proxy in `cloudflare/nearby-proxy` owns the public `nearby` name and corrects static-asset content types before forwarding requests to the app. Deploy the app with `npm run deploy:cloudflare`, then deploy the proxy with `npx wrangler deploy --config cloudflare/nearby-proxy/wrangler.jsonc`. Keep both names when deploying.
+The production app Worker is named `nearby-original`. The small proxy in `cloudflare/nearby-proxy` owns the public `nearby` name and forwards requests to the app. Deploy the app with `npm run deploy:cloudflare`, then deploy the proxy with `npx wrangler deploy --config cloudflare/nearby-proxy/wrangler.jsonc`. Keep both names when deploying.
 
 The Cloudflare build disables Next.js Cache Components because OpenNext does not fully support them on Workers yet. `npm run build` still uses the original local configuration. Set `BETTER_AUTH_URL` to the public origin and configure Cloudflare secrets for `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, and optional Google credentials before relying on production sign-in.
 
