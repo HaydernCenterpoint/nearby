@@ -34,3 +34,14 @@ export function editionScenes(id: Edition): Scene[] {
   const { titles, zone } = info;
   return titles.map((title, index) => ({ id: ['dawn', 'sunset', 'night'][index], title, zone }));
 }
+
+export function editionForBrowser(languages: readonly string[], timeZone = ''): Edition {
+  const english: Edition = /^Europe\/(London|Belfast)$/.test(timeZone) ? 'uk' : timeZone.startsWith('America/') ? 'us' : 'world';
+  for (const tag of languages) {
+    const [language, region = ''] = tag.toLowerCase().split('-');
+    if (language === 'en') return region === 'gb' ? 'uk' : region === 'us' ? 'us' : english;
+    const match = EDITIONS.find((item) => item.lang.split('-')[0] === language && !['world', 'uk', 'us'].includes(item.id));
+    if (match) return match.id;
+  }
+  return 'world';
+}

@@ -1,3 +1,4 @@
+import { DEMO_LANGUAGE_PROMPT_NAMES, type DemoLanguage } from "./demo-copy";
 import { categoryName, type Place } from "./places";
 
 export type DemoSection = { heading: string; body: string };
@@ -14,11 +15,12 @@ export type BusinessDemo = {
   sections: DemoSection[];
   emailSubject: string;
   emailBody: string;
+  language: DemoLanguage;
 };
 
 const clean = (value: unknown, max: number) => typeof value === "string" ? value.trim().replace(/\s+/g, " ").slice(0, max) : "";
 
-export function normalizeDemo(raw: unknown): BusinessDemo | null {
+export function normalizeDemo(raw: unknown, language: DemoLanguage = "en"): BusinessDemo | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const value = raw as Record<string, unknown>;
   const services = Array.isArray(value.services) ? value.services.flatMap((item) => {
@@ -46,12 +48,13 @@ export function normalizeDemo(raw: unknown): BusinessDemo | null {
     sections,
     emailSubject: clean(value.emailSubject, 140),
     emailBody: clean(value.emailBody, 1400),
+    language,
   };
   if (!demo.headline || !demo.intro || !demo.cta || !demo.ctaDetail || demo.services.length < 2 || !demo.story || !demo.emailSubject || !demo.emailBody) return null;
   return demo;
 }
 
-export function demoPrompt(place: Place) {
+export function demoPrompt(place: Place, language: DemoLanguage = "en") {
   const facts = {
     name: place.name,
     category: place.category,
@@ -66,6 +69,7 @@ export function demoPrompt(place: Place) {
     "Use only the supplied facts. Do not invent prices, awards, years in business, addresses, staff names, testimonials, guarantees, or specific menu items. If details are missing, describe categories of information the owner could add, not made-up specifics.",
     "The page should help a customer understand what the business offers, why it is useful locally, and the clearest next step (visit, call, message, book, or ask a question). Adapt the tone to the business category and local context.",
     "Return plain text fields only. Keep copy concise, specific, warm, and free of hype. The palette must be one of: sage, terracotta, cobalt, ink.",
+    `Write every customer-facing field and the owner email in ${DEMO_LANGUAGE_PROMPT_NAMES[language]}.`,
     "Also write a short, respectful email to the owner that references one concrete improvement this demo makes and asks whether they would like to discuss it. Do not claim the owner requested or approved the demo.",
     `Business facts: ${JSON.stringify(facts)}`,
   ].join("\n");

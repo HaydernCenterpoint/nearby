@@ -8,6 +8,7 @@ import type { BusinessDemo } from "./demo";
 import type { Place } from "./places";
 
 export type SavedDemo = { id: string; place: Place; demo: BusinessDemo; createdAt: string };
+export type DemoSummary = { id: string; name: string; createdAt: string };
 let database: Database.Database | null = null;
 
 function open() {
@@ -21,11 +22,17 @@ function open() {
   db.exec(`
     CREATE TABLE IF NOT EXISTS business_demos (
       id TEXT PRIMARY KEY,
+      user_id TEXT,
       place_json TEXT NOT NULL,
       demo_json TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     );
+  `);
+  const columns = db.prepare("PRAGMA table_info(business_demos)").all() as { name: string }[];
+  if (!columns.some((column) => column.name === "user_id")) db.exec("ALTER TABLE business_demos ADD COLUMN user_id TEXT");
+  db.exec(`
     CREATE INDEX IF NOT EXISTS business_demos_created_idx ON business_demos(created_at);
+    CREATE INDEX IF NOT EXISTS business_demos_user_idx ON business_demos(user_id);
   `);
   database = db;
   return db;
@@ -41,20 +48,36 @@ function parse(row: Row): SavedDemo | null {
   }
 }
 
-export async function saveDemo(place: Place, demo: BusinessDemo): Promise<SavedDemo> {
+function summarize(row: { id: string; place_json: string; created_at: string }): DemoSummary {
+  try {
+    return { id: row.id, name: (JSON.parse(row.place_json) as Place).name, createdAt: row.created_at };
+  } catch {
+    return { id: row.id, name: "Website demo", createdAt: row.created_at };
+  }
+}
+
+export async function countRecentDemos(userId: string): Promise<{ lastMinute: number; lastDay: number }> {
+  const sql = "SELECT created_at FROM business_demos WHERE user_id = ? AND created_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 day')";
+  const d1 = await getD1();
+  const rows = d1 ? (await d1.prepare(sql).bind(userId).all<{ created_at: string }>()).results : open().prepare(sql).all(userId) as { created_at: string }[];
+  const minuteAgo = Date.now() - 60_000;
+  return { lastMinute: rows.filter((row) => Date.parse(row.created_at) > minuteAgo).length, lastDay: rows.length };
+}
+
+export async function saveDemo(place: Place, demo: BusinessDemo, userId: string): Promise<SavedDemo> {
   const id = randomBytes(8).toString("base64url");
   const placeJson = JSON.stringify(place);
   const demoJson = JSON.stringify(demo);
   const d1 = await getD1();
   if (d1) {
-    const result = await d1.prepare("INSERT INTO business_demos (id, place_json, demo_json) VALUES (?, ?, ?)").bind(id, placeJson, demoJson).run();
+    await d1.prepare("INSERT INTO business_demos (id, user_id, place_json, demo_json) VALUES (?, ?, ?, ?)").bind(id, userId, placeJson, demoJson).run();
     const row = await d1.prepare("SELECT id, place_json, demo_json, created_at FROM business_demos WHERE id = ?").bind(id).first<Row>();
     const saved = row ? parse(row) : null;
-    if (saved) return saved;
-    if (result.meta.changes) throw new Error("Could not read saved demo");
+    if (!saved) throw new Error("Could not read saved demo");
+    return saved;
   }
   const db = open();
-  db.prepare("INSERT INTO business_demos (id, place_json, demo_json) VALUES (?, ?, ?)").run(id, placeJson, demoJson);
+  db.prepare("INSERT INTO business_demos (id, user_id, place_json, demo_json) VALUES (?, ?, ?, ?)").run(id, userId, placeJson, demoJson);
   const row = db.prepare("SELECT id, place_json, demo_json, created_at FROM business_demos WHERE id = ?").get(id) as Row;
   const saved = parse(row);
   if (!saved) throw new Error("Could not read saved demo");
@@ -70,4 +93,25 @@ export async function getDemo(id: string): Promise<SavedDemo | null> {
   }
   const row = open().prepare("SELECT id, place_json, demo_json, created_at FROM business_demos WHERE id = ?").get(id) as Row | undefined;
   return row ? parse(row) : null;
+}
+
+export async function listUserDemos(userId: string): Promise<DemoSummary[]> {
+  const sql = "SELECT id, place_json, created_at FROM business_demos WHERE user_id = ? ORDER BY created_at DESC LIMIT 100";
+  const d1 = await getD1();
+  if (d1) {
+    const result = await d1.prepare(sql).bind(userId).all<{ id: string; place_json: string; created_at: string }>();
+    return result.results.map(summarize);
+  }
+  const rows = open().prepare(sql).all(userId) as { id: string; place_json: string; created_at: string }[];
+  return rows.map(summarize);
+}
+
+export async function deleteDemo(id: string, userId: string): Promise<boolean> {
+  if (!/^[A-Za-z0-9_-]{8,40}$/.test(id)) return false;
+  const d1 = await getD1();
+  if (d1) {
+    const result = await d1.prepare("DELETE FROM business_demos WHERE id = ? AND user_id = ?").bind(id, userId).run();
+    return result.meta.changes > 0;
+  }
+  return open().prepare("DELETE FROM business_demos WHERE id = ? AND user_id = ?").run(id, userId).changes > 0;
 }

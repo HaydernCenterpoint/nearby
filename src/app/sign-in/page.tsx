@@ -9,7 +9,7 @@ export const instant = false;
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const next = (await searchParams).next;
-  const destination = next === "/submit" ? "/submit" : "/account";
+  const destination = next === "/submit" || next === "/map" ? next : "/account";
   const session = await auth.api.getSession({ headers: await headers() });
   if (session) redirect(destination);
 

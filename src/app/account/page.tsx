@@ -6,7 +6,9 @@ import { ArrowRight, SignOut } from "@phosphor-icons/react/dist/ssr";
 import { auth } from "@/lib/auth";
 import { SiteHeader } from "@/components/site-header";
 import { listUserSubmissions } from "@/lib/submission-store";
+import { listUserDemos } from "@/lib/demo-store";
 import { AgentTokens } from "@/components/agent-tokens";
+import { DemoList } from "@/components/demo-list";
 
 export const metadata = { title: "Your account | Nearby" };
 export const instant = false;
@@ -17,6 +19,7 @@ export default async function AccountPage() {
 
   const { user } = session;
   const submissions = await listUserSubmissions(user.id);
+  const demos = await listUserDemos(user.id);
   const agentEndpoint = new URL("/api/mcp", process.env.BETTER_AUTH_URL || "http://localhost:3000").toString();
 
   return (
@@ -83,6 +86,10 @@ export default async function AccountPage() {
               ))}
             </ul>
           )}
+        </section>
+        <section aria-labelledby="your-demos" className="mt-10 rounded-2xl border hairline bg-white p-6 md:p-8">
+          <h2 id="your-demos" className="font-display text-2xl font-medium">Your demos</h2>
+          <DemoList demos={demos} />
         </section>
         <AgentTokens endpoint={agentEndpoint} />
       </section>

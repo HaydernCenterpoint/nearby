@@ -1,7 +1,7 @@
 "use client";
 
 import { useEdition } from "@/components/edition";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -11,7 +11,7 @@ import {
   Star, Storefront, X,
 } from "@phosphor-icons/react";
 import {
-  businessType, categoryName, CATEGORIES, compareLocalPlaces, DEFAULT_AREA, DEFAULT_CENTER, distanceMeters, placePhotoUrl,
+  businessType, categoryName, CATEGORIES, compareLocalPlaces, DEFAULT_AREA, DEFAULT_CENTER, distanceMeters, placePhotoUrl, RADII,
   type Place, type PlaceCategory, type PlaceSearchResult, type Position,
 } from "@/lib/places";
 import { BusinessReview, type Draft } from "./business-review";
@@ -21,20 +21,50 @@ const GoogleBusinessMap = dynamic(() => import("./google-map"), { ssr: false });
 const icons = { all: Storefront, coffee: Coffee, food: ForkKnife, bakery: Bread, beauty: Scissors };
 const perPage = 20;
 const germanCategories = { all: "Alle", coffee: "Cafés", food: "Restaurants", bakery: "Bäckereien", beauty: "Kosmetik" };
+const centerKey = "nearby.center";
 
-type Props = { mapsApiKey: string; mapsMapId: string; initialPlaces: Place[] };
+type Props = { mapsApiKey: string; mapsMapId: string; initialPlaces: Place[]; initialCenter?: Position | null };
 
 function normalized(value: string) {
   return value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d");
 }
 
-export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces }: Props) {
+function savedCenter(): Position | null {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(centerKey) ?? "null");
+    if (!value || typeof value !== "object") return null;
+    const { lat, lng } = value as Record<string, unknown>;
+    return typeof lat === "number" && typeof lng === "number" ? { lat, lng } : null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberCenter(point: Position) {
+  try {
+    localStorage.setItem(centerKey, JSON.stringify(point));
+  } catch {
+    /* Keep the session only. */
+  }
+}
+
+async function locationAllowed() {
+  if (!navigator.permissions?.query || !window.isSecureContext) return false;
+  try {
+    return (await navigator.permissions.query({ name: "geolocation" })).state === "granted" && Boolean(navigator.geolocation);
+  } catch {
+    return false;
+  }
+}
+
+export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter }: Props) {
   const { t, de, edition } = useEdition();
   const google = Boolean(mapsApiKey && mapsMapId);
   const [area, setArea] = useState(google ? "" : DEFAULT_AREA);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<PlaceCategory>("all");
   const [website, setWebsite] = useState("any");
+  const [radius, setRadius] = useState(google ? 5000 : 1000);
   const [page, setPage] = useState(0);
   const [searchCenter, setSearchCenter] = useState<Position>();
   const [result, setResult] = useState<PlaceSearchResult>({
@@ -47,9 +77,10 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const started = useRef(false);
   const list = useRef<HTMLUListElement>(null);
 
-  async function find(center?: Position, nextCategory = category) {
+  const find = useCallback(async (center?: Position, nextCategory = category, nextRadius = radius) => {
     const kind = CATEGORIES.find((item) => item.icon === nextCategory)?.query;
     const words = [kind, query.trim(), center ? "" : area.trim()].filter(Boolean).join(" ");
     if (!center && !(google ? words : area.trim())) {
@@ -68,8 +99,8 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces }: Props) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(google
-          ? { query: words, ...point }
-          : { provider: "osm", area: center ? "" : area.trim(), category: nextCategory, query: query.trim(), ...point }),
+          ? { query: words, radius: nextRadius, ...point }
+          : { provider: "osm", area: center ? "" : area.trim(), category: nextCategory, query: query.trim(), radius: nextRadius, ...point }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -79,22 +110,45 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces }: Props) {
         return;
       }
       setResult(center ? { ...data, center } : data);
+      if (point) rememberCenter(point);
     } catch {
       setNotice(t("Couldn’t reach Nearby. Check your connection and try again.", "Nearby ist nicht erreichbar. Prüfe deine Verbindung."));
     } finally {
       setBusy(false);
     }
-  }
+  }, [area, category, google, query, radius, t]);
+
+  const around = useCallback((point: Position) => {
+    setArea("");
+    void find(point);
+  }, [find]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!busy && !locating) void find(area.trim() ? undefined : searchCenter);
   }
 
-  function around(point: Position) {
-    setArea("");
-    void find(point);
+  function chooseRadius(value: number) {
+    setRadius(value);
+    if (!busy && !locating && (searchCenter || area.trim())) void find(area.trim() ? undefined : searchCenter, category, value);
   }
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const saved = savedCenter();
+    const near = saved && (!initialCenter || distanceMeters(saved, initialCenter) <= 50_000) ? saved : initialCenter;
+    void (async () => {
+      if (!(await locationAllowed())) {
+        if (near) around(near);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => around({ lat: coords.latitude, lng: coords.longitude }),
+        () => { if (near) around(near); },
+      );
+    })();
+  }, [around, initialCenter]);
 
   function locate() {
     if (!navigator.geolocation || !window.isSecureContext) {
@@ -228,7 +282,16 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces }: Props) {
             <h1 aria-live="polite" className="font-display text-xl font-medium">
               {loading ? t("Looking around…", "Suche läuft…") : !google || !sample ? `${matches.length} ${matches.length === 1 ? t("business", "Betrieb") : t("businesses", "Betriebe")}` : t("Find a business", "Betrieb finden")}
             </h1>
-            {!google && <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="text-xs text-muted hover:underline">{sample ? t("Sample · Dec 2026", "Beispiel · Dez. 2026") : t("1 km radius", "Umkreis: 1 km")} · © OSM</a>}
+            <div className="flex items-center gap-3">
+              {!google && <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="text-xs text-muted hover:underline">{sample ? t("Sample · Dec 2026", "Beispiel · Dez. 2026") : `${radius / 1000} km`} · © OSM</a>}
+              <label className="relative">
+                <select aria-label={t("Search radius", "Suchradius")} value={radius} disabled={loading} onChange={(e) => chooseRadius(Number(e.target.value))}
+                  className="min-h-9 cursor-pointer appearance-none rounded-lg border border-ink/15 bg-white pr-7 pl-3 text-sm font-medium hover:border-moss">
+                  {RADII.map((meters) => <option key={meters} value={meters}>{meters / 1000} km</option>)}
+                </select>
+                <CaretDown size={18} aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2" />
+              </label>
+            </div>
           </div>
           {loading ? (
             <div className="grid flex-1 place-items-center" role="status"><CircleNotch size={18} className="animate-spin text-moss" /><span className="sr-only">{t("Looking for local businesses", "Suche nach Betrieben")}</span></div>

@@ -3,17 +3,33 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { CaretDown, Check, GlobeHemisphereWest } from "@phosphor-icons/react";
-import { EDITIONS, editionInfo, type Edition } from "@/lib/editions";
+import { EDITIONS, editionForBrowser, editionInfo, type Edition } from "@/lib/editions";
 import { translate } from "@/lib/interface-copy";
 
 export type { Edition };
 
 const storageKey = "nearby.edition";
 let memoryEdition: Edition = "world";
+let browserEdition: Edition | undefined;
+
+function detectEdition(): Edition {
+  if (browserEdition) return browserEdition;
+  let languages: string[] = [];
+  let timeZone = "";
+  try {
+    languages = navigator.languages?.length ? [...navigator.languages] : [navigator.language];
+    timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    /* Fall back to the international edition. */
+  }
+  browserEdition = editionForBrowser(languages, timeZone);
+  return browserEdition;
+}
 
 function readEdition(): Edition {
   try {
     const saved = localStorage.getItem(storageKey);
+    if (!saved) return detectEdition();
     return EDITIONS.find((item) => item.id === saved)?.id ?? memoryEdition;
   } catch {
     return memoryEdition;

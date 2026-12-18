@@ -37,6 +37,19 @@ export type PlaceSearchResult = {
   notice: string | null;
 };
 
+export const RADII = [1000, 3000, 5000, 10000] as const;
+
+export function searchRadius(value: unknown, fallback: number) {
+  return typeof value === "number" && (RADII as readonly number[]).includes(value) ? value : fallback;
+}
+
+export function networkCenter(cf: { latitude?: unknown; longitude?: unknown } | undefined): Position | null {
+  const lat = Number(cf?.latitude);
+  const lng = Number(cf?.longitude);
+  if (!cf || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return null;
+  return { lat, lng };
+}
+
 export function distanceMeters(a: Position, b: Position) {
   const radians = Math.PI / 180;
   const dLat = (a.lat - b.lat) * radians;
