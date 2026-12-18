@@ -1,7 +1,9 @@
 import { useEdition } from "@/components/edition";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowSquareOut, CircleNotch, ClipboardText, Copy, EnvelopeSimple, Globe, MapPin, Phone, Printer, Sparkle, X } from "@phosphor-icons/react";
 import { initialDraft, ownerMessage, projectBrief, type Draft } from "@/lib/proposal";
+import { DEMO_LANGUAGE_NAMES, DEMO_LANGUAGES, editionLanguage, type DemoLanguage } from "@/lib/demo-copy";
 import { categoryName, type Place } from "@/lib/places";
 
 export type { Draft } from "@/lib/proposal";
@@ -16,7 +18,7 @@ type Props = {
 const field = "mt-2 block w-full resize-y rounded-lg border border-ink/20 bg-white p-3 text-base leading-relaxed font-normal text-ink placeholder:text-muted sm:text-sm";
 
 export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: Props) {
-  const { t, de } = useEdition();
+  const { t, de, edition } = useEdition();
   const draft = savedDraft ?? initialDraft(place, de);
   const dialog = useRef<HTMLDialogElement>(null);
   const [feedback, setFeedback] = useState("");
@@ -24,6 +26,8 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
   const [demo, setDemo] = useState<{ id: string; emailSubject: string; emailBody: string } | null>(null);
   const [generating, setGenerating] = useState(false);
   const [demoError, setDemoError] = useState("");
+  const [signInRequired, setSignInRequired] = useState(false);
+  const [language, setLanguage] = useState<DemoLanguage>(() => editionLanguage(edition));
   const suggested = ownerMessage(place, draft, de);
   const message = draft.message ?? suggested;
   const subject = t(`A website idea for ${place.name}`, `Eine Website-Idee für ${place.name}`);
@@ -57,10 +61,12 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
   async function generateDemo() {
     setGenerating(true);
     setDemoError("");
+    setSignInRequired(false);
     try {
-      const response = await fetch("/api/demos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...place, note: draft.note }) });
+      const response = await fetch("/api/demos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...place, note: draft.note, language }) });
       const data = await response.json();
       if (!response.ok) {
+        setSignInRequired(response.status === 401);
         setDemoError(data.error || "Couldn’t generate the demo. Try again.");
         return;
       }
@@ -116,8 +122,16 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
             <button type="button" className="btn-quiet min-h-11 px-4 text-sm" onClick={() => copy(projectBrief(place, draft, de), "Brief")}><ClipboardText size={18} aria-hidden="true" />{t("Copy brief", "Briefing kopieren")}</button>
             <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-moss hover:bg-mist disabled:opacity-50" disabled={!draft.idea.trim()} onClick={() => window.print()}><Printer size={18} aria-hidden="true" />{t("Print proposal", "Angebot drucken")}</button>
           </div>
+          <label className="mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold">{t("Demo language", "Sprache des Entwurfs")}
+            <select value={language} disabled={generating || Boolean(demo)} onChange={(e) => setLanguage(e.target.value as DemoLanguage)}
+              className="min-h-10 rounded-lg border border-ink/20 bg-white px-3 text-sm font-normal text-ink focus:border-moss focus:outline-none disabled:opacity-60">
+              {DEMO_LANGUAGES.map((code) => <option key={code} value={code}>{DEMO_LANGUAGE_NAMES[code]}</option>)}
+            </select>
+          </label>
           <p className="mt-2 text-xs leading-relaxed text-muted">{t("Paste the brief into chat for a tailored homepage concept.", "Füge das Briefing für einen individuellen Entwurf in den Chat ein.")}</p>
-          {demoError && <p role="alert" className="mt-3 rounded-lg bg-sand px-3 py-2 text-sm">{demoError === "AI demo generation is not configured. Add OPENAI_API_KEY on the server." ? t("AI demo generation isn’t connected on this deployment yet. The server needs an OPENAI_API_KEY.", "Die KI-Demo ist in dieser Bereitstellung noch nicht verbunden. Auf dem Server fehlt ein OPENAI_API_KEY.") : demoError}</p>}
+          {signInRequired
+            ? <p role="alert" className="mt-3 rounded-lg bg-sand px-3 py-2 text-sm">{t("Sign in to generate a website demo.", "Melde dich an, um einen Website-Entwurf zu erstellen.")} <Link href="/sign-in?next=/map" className="font-semibold text-moss underline underline-offset-4">{t("Sign in", "Anmelden")}</Link></p>
+            : demoError && <p role="alert" className="mt-3 rounded-lg bg-sand px-3 py-2 text-sm">{demoError === "AI demo generation is not configured. Add OPENAI_API_KEY on the server." ? t("AI demo generation isn’t connected on this deployment yet. The server needs an OPENAI_API_KEY.", "Die KI-Demo ist in dieser Bereitstellung noch nicht verbunden. Auf dem Server fehlt ein OPENAI_API_KEY.") : demoError}</p>}
           {demo && <div role="status" className="mt-4 rounded-xl border border-moss/25 bg-sage p-4"><p className="text-sm font-semibold">Your demo is ready.</p><p className="mt-1 text-xs leading-relaxed text-secondary">Open the public preview, then use the email on the right to introduce it to the owner.</p><a href={`/demo/${demo.id}`} target="_blank" rel="noreferrer" className="btn-primary mt-3 min-h-10 px-4 text-sm"><ArrowSquareOut size={18} aria-hidden="true" />Open website demo</a></div>}
         </div>
         <div className="min-w-0 bg-mist p-5 sm:p-6">

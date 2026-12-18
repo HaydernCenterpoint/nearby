@@ -1,6 +1,17 @@
 export const EDITIONS = [
   { id: 'world', name: 'Normal', code: 'EN', lang: 'en', locale: 'en-GB', place: 'English · Worldwide', zone: 'UTC', swatch: ['#244657','#699390','#d39473'], titles: ['The quiet sea', 'Last light', 'Moonrise'] },
   { id: 'uk', name: 'English (UK)', code: 'UK', lang: 'en-GB', locale: 'en-GB', place: 'England · United Kingdom', zone: 'Europe/London', swatch: ['#164f40','#8d5940','#a5af96'], titles: ['White cliffs', 'Channel sunset', 'Coastal watch'] },
+  {
+    id: 'ua', name: 'Українська', code: 'UA', lang: 'uk-UA', locale: 'uk-UA', place: 'Україна · Ukraine', zone: 'Europe/Kyiv',
+    swatch: ['#164a72','#d8a746','#7b8b69'],
+    titles: ['Карпати на світанку', 'Київ над Дніпром', 'Львів увечері'],
+    scenes: [
+      { id: 'dawn', title: 'Карпати на світанку', zone: 'Europe/Kyiv' },
+      { id: 'sunset', title: 'Київ над Дніпром', zone: 'Europe/Kyiv' },
+      { id: 'night', title: 'Львів увечері', zone: 'Europe/Kyiv' },
+      { id: 'golden', title: 'Ворохта · гірська залізниця', zone: 'Europe/Kyiv' },
+    ],
+  },
   { id: 'fr', name: 'Français', code: 'FR', lang: 'fr-FR', locale: 'fr-FR', place: 'France · Paris', zone: 'Europe/Paris', swatch: ['#34455d','#b58376','#dec5ac'], titles: ['Paris, la Seine', 'Soir sur la tour Eiffel', 'Paris au clair de lune'] },
   { id: 'de', name: 'Deutsch', code: 'DE', lang: 'de-DE', locale: 'de-DE', place: 'Deutschland · Germany', zone: 'Europe/Berlin', swatch: ['#133f44','#725e47','#bea37c'], titles: ['Schloss Neuschwanstein', 'Abend im Allgäu', 'Bayerische Alpen bei Nacht'] },
   { id: 'es', name: 'Español', code: 'ES', lang: 'es-ES', locale: 'es-ES', place: 'España · Spain', zone: 'Europe/Madrid', swatch: ['#894f37','#bf9464','#696d49'], titles: ['Olivos de Andalucía', 'Tarde andaluza', 'Luz de luna'] },
@@ -18,6 +29,19 @@ export function editionInfo(id: Edition) {
 }
 
 export function editionScenes(id: Edition): Scene[] {
-  const { titles, zone } = editionInfo(id);
+  const info = editionInfo(id);
+  if ('scenes' in info) return [...info.scenes];
+  const { titles, zone } = info;
   return titles.map((title, index) => ({ id: ['dawn', 'sunset', 'night'][index], title, zone }));
+}
+
+export function editionForBrowser(languages: readonly string[], timeZone = ''): Edition {
+  const english: Edition = /^Europe\/(London|Belfast)$/.test(timeZone) ? 'uk' : timeZone.startsWith('America/') ? 'us' : 'world';
+  for (const tag of languages) {
+    const [language, region = ''] = tag.toLowerCase().split('-');
+    if (language === 'en') return region === 'gb' ? 'uk' : region === 'us' ? 'us' : english;
+    const match = EDITIONS.find((item) => item.lang.split('-')[0] === language && !['world', 'uk', 'us'].includes(item.id));
+    if (match) return match.id;
+  }
+  return 'world';
 }

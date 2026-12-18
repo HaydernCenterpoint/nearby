@@ -12,6 +12,7 @@ base = os.environ.get("NEARBY_BASE_URL", "http://localhost:3000").rstrip("/")
 editions = [
     ("world", "Normal", "en", "dawn"),
     ("uk", "English (UK)", "en-GB", "dawn"),
+    ("ua", "Українська", "uk-UA", "dawn"),
     ("fr", "Français", "fr-FR", "dawn"),
     ("de", "Deutsch", "de-DE", "dawn"),
     ("es", "Español", "es-ES", "dawn"),
@@ -32,7 +33,7 @@ with sync_playwright() as p:
     page.on("pageerror", lambda error: errors.append(str(error)))
 
     page.goto(base, wait_until="networkidle", timeout=90000)
-    assert "Your next client" in page.locator("h1").inner_text()
+    assert "Help a local business" in page.locator("h1").inner_text()
     for slug, name, language, image in editions:
         if slug != "world":
             page.locator(".edition-trigger").click()

@@ -4,6 +4,7 @@ import { useId } from "react";
 import type { Edition } from "@/lib/editions";
 import { Hatch, Ink } from "./ink";
 import { ParisSketch } from "./paris-sketch";
+import { UkraineArtwork } from "./ukraine-scene";
 
 type Art = { edition: Edition; scene: string; className?: string };
 
@@ -247,6 +248,7 @@ function PenMarks({ id, edition, water }: {id: string; edition: Edition; water: 
 
 export function SceneArtwork({ edition, scene, className = "", live = false }: Art & {live?: boolean}) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
+  if (edition === "ua") return <UkraineArtwork id={id} scene={scene} className={className} live={live} />;
   const [sky, mist, ridge, mid, deep, sun] = inks[edition];
   const night = scene === "night";
   const sunset = scene === "sunset";

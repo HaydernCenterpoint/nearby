@@ -80,6 +80,19 @@ async function main() {
   const local = await POST(jsonRequest({ provider: "osm", lat: 16.05, lng: 108.2 }));
   assert.equal(local.status, 200);
   assert.deepEqual((await local.json()).places, [listed]);
+  let overpassQuery = "";
+  globalThis.fetch = async (url) => {
+    overpassQuery = decodeURIComponent(String(url));
+    return Response.json({ elements: [cafe, { ...cafe, id: 25, center: { lat: 16.075, lon: 108.201 } }] });
+  };
+  const narrow = await POST(jsonRequest({ provider: "osm", lat: 16.05, lng: 108.2 }));
+  assert.match(overpassQuery, /\(around:1000,/);
+  assert.deepEqual((await narrow.json()).places, [listed]);
+  const wide = await POST(jsonRequest({ provider: "osm", lat: 16.05, lng: 108.2, radius: 3000 }));
+  assert.match(overpassQuery, /\(around:3000,/);
+  assert.equal((await wide.json()).places.length, 2);
+  await POST(jsonRequest({ provider: "osm", lat: 16.05, lng: 108.2, radius: 999 }));
+  assert.match(overpassQuery, /\(around:1000,/);
   globalThis.fetch = async (url) => {
     if (!String(url).includes("nominatim")) return new Response("busy", { status: 503 });
     assert.equal(new URL(String(url)).searchParams.get("q"), "[cafe]");
@@ -123,6 +136,11 @@ async function main() {
   assert.equal(nearbyBody.locationRestriction.circle.radius, 5000);
   assert.equal(nearbyBody.maxResultCount, 20);
   assert.ok(!("textQuery" in nearbyBody));
+  const narrowBias = await POST(jsonRequest({ query: "coffee shop", lat: 16.05, lng: 108.2, radius: 3000 }));
+  assert.equal(narrowBias.status, 200);
+  assert.equal(JSON.parse(String(upstream[2]?.init?.body)).locationBias.circle.radius, 3000);
+  await POST(jsonRequest({ query: "coffee shop", lat: 16.05, lng: 108.2, radius: 999 }));
+  assert.equal(JSON.parse(String(upstream[3]?.init?.body)).locationBias.circle.radius, 12000);
   globalThis.fetch = (async () => Response.json({ error: { message: "API key not valid" } }, { status: 403 })) as typeof fetch;
   const rejected = await POST(jsonRequest({ query: "coffee" }));
   assert.equal(rejected.status, 502);

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { findArea, isPosition, nearbyBusinesses } from "@/lib/open-places";
-import { placeResultToPlace, type PlaceSearchResult } from "@/lib/places";
+import { placeResultToPlace, searchRadius, type PlaceSearchResult } from "@/lib/places";
 
 const FIELD_MASK = [
   "places.id",
@@ -58,7 +58,7 @@ export async function POST(request: Request) {
   const client = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
   if (isRateLimited(client)) return errorResponse("Too many searches in a short time. Wait a minute and try again.", 429);
 
-  let body: { provider?: unknown; area?: unknown; category?: unknown; query?: unknown; lat?: unknown; lng?: unknown };
+  let body: { provider?: unknown; area?: unknown; category?: unknown; query?: unknown; lat?: unknown; lng?: unknown; radius?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
     try {
       const origin = center ?? await findArea(area);
       if (!origin) return errorResponse("We couldn’t find that area. Try adding a city or country.", 404);
-      const result = await nearbyBusinesses(origin, body.category, query);
+      const result = await nearbyBusinesses(origin, body.category, query, searchRadius(body.radius, 1000));
       return NextResponse.json({ ...result, center: origin }, { headers: { "Cache-Control": "no-store" } });
     } catch {
       return errorResponse("OpenStreetMap search is busy. Try again in a moment.", 503);
@@ -88,8 +88,8 @@ export async function POST(request: Request) {
   if (!query && !nearbyMode) return errorResponse("Enter what you want to find.", 400);
 
   const circle = nearbyMode
-    ? { center: { latitude: body.lat, longitude: body.lng }, radius: 5000 }
-    : { center: { latitude: body.lat, longitude: body.lng }, radius: 12000 };
+    ? { center: { latitude: body.lat, longitude: body.lng }, radius: searchRadius(body.radius, 5000) }
+    : { center: { latitude: body.lat, longitude: body.lng }, radius: searchRadius(body.radius, 12000) };
   const payload: Record<string, unknown> = nearbyMode
     ? { includedTypes: NEARBY_TYPES, maxResultCount: 20, rankPreference: "POPULARITY", locationRestriction: { circle }, languageCode: "en" }
     : { textQuery: query, pageSize: 20, languageCode: "en", ...(center ? { locationBias: { circle } } : {}) };

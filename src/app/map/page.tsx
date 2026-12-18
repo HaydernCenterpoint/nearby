@@ -1,9 +1,11 @@
 import { Suspense } from "react";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { connection } from "next/server";
 import { SiteHeader } from "@/components/site-header";
 import { ExploreMap } from "@/components/map/explore-map";
 import daNang from "@/lib/da-nang.json";
 import { openPlace } from "@/lib/open-places";
+import { networkCenter, type Position } from "@/lib/places";
 import { listPublicSubmissions } from "@/lib/submission-store";
 import { submissionToPlace } from "@/lib/submissions";
 
@@ -12,6 +14,14 @@ export const metadata = {
   description: "Find businesses nearby, review their websites and prepare a personal proposal.",
 };
 export const instant = false;
+
+function approximateCenter(): Position | null {
+  try {
+    return networkCenter(getCloudflareContext().cf);
+  } catch {
+    return null;
+  }
+}
 
 export default async function MapPage() {
   await connection();
@@ -25,7 +35,7 @@ export default async function MapPage() {
       <Suspense fallback={<div className="h-14" />}>
         <SiteHeader exploring />
       </Suspense>
-      <ExploreMap mapsApiKey={google ? mapsApiKey : ""} mapsMapId={mapsMapId} initialPlaces={initialPlaces} />
+      <ExploreMap mapsApiKey={google ? mapsApiKey : ""} mapsMapId={mapsMapId} initialPlaces={initialPlaces} initialCenter={approximateCenter()} />
     </main>
   );
 }

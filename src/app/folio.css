@@ -144,6 +144,7 @@ html[data-edition] .vivid-hero .atlas-intro h1 {
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
+html[data-edition="ua"] .vivid-hero .atlas-intro h1 { font-size: clamp(40px, 4.2vw, 68px); }
 html[data-edition] .vivid-hero .hero-line-accent > span { color: var(--accent); font-style: italic; }
 html:is([data-edition="de"],[data-edition="us"],[data-edition="th"],[data-edition="in"]) .vivid-hero .hero-line-accent > span { font-style: normal; font-weight: 550; }
 html:is([data-edition="th"],[data-edition="in"],[data-edition="vn"]) .vivid-hero .atlas-intro h1 { line-height: 1.3; font-size: clamp(40px,4.5vw,76px); letter-spacing: -.015em; }

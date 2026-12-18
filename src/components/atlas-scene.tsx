@@ -36,6 +36,7 @@ function Reel({ scenes, compact }: { scenes: Scene[]; compact?: boolean }) {
   const [paused, setPaused] = useState(false);
   const [hidden, setHidden] = useState(false);
   const player = useRef<HTMLDivElement>(null);
+  const filmstrip = useRef<HTMLDivElement>(null);
   const view = scenes[index];
 
   useEffect(() => {
@@ -45,6 +46,16 @@ function Reel({ scenes, compact }: { scenes: Scene[]; compact?: boolean }) {
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    const strip = filmstrip.current;
+    const thumb = strip?.children[index] as HTMLElement | undefined;
+    if (!strip || !thumb) return;
+    strip.scrollTo({
+      left: thumb.offsetLeft - (strip.clientWidth - thumb.clientWidth) / 2,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  }, [index]);
 
   const step = (amount: number) => setIndex((current) => (current + amount + scenes.length) % scenes.length);
 
@@ -63,20 +74,22 @@ function Reel({ scenes, compact }: { scenes: Scene[]; compact?: boolean }) {
           </div>
 
           <div className="reel-controls">
-            <div className="filmstrip" role="group" aria-label={t("Background scenes", "Hintergrundmotive")}>
-              {scenes.map((scene, i) => (
-                <button
-                  type="button"
-                  key={scene.id}
-                  className="reel-thumb"
-                  aria-label={scene.title}
-                  title={scene.title}
-                  aria-pressed={index === i}
-                  onClick={() => setIndex(i)}
-                >
-                  <SceneArtwork edition={edition} scene={scene.id} />
-                </button>
-              ))}
+            <div className="filmstrip-shell">
+              <div ref={filmstrip} className="filmstrip" role="group" aria-label={t("Background scenes", "Hintergrundmotive")}>
+                {scenes.map((scene, i) => (
+                  <button
+                    type="button"
+                    key={scene.id}
+                    className="reel-thumb"
+                    aria-label={scene.title}
+                    title={scene.title}
+                    aria-pressed={index === i}
+                    onClick={() => setIndex(i)}
+                  >
+                    <SceneArtwork edition={edition} scene={scene.id} />
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="reel-transport">

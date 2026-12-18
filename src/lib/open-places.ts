@@ -99,8 +99,8 @@ function region({ lat, lng }: Position) {
   return "-as";
 }
 
-async function fetchBusinesses(center: Position) {
-  const around = `(around:1000,${center.lat.toFixed(3)},${center.lng.toFixed(3)})`;
+async function fetchBusinesses(center: Position, radius: number) {
+  const around = `(around:${radius},${center.lat.toFixed(3)},${center.lng.toFixed(3)})`;
   const query = `[out:json][timeout:12];(
     nw${around}[name][shop][shop!~"^(no|vacant|closed)$"];
     nw${around}[name][amenity~"^(restaurant|cafe|fast_food|bar|pub|ice_cream|dentist|clinic|pharmacy|veterinary|car_rental|car_wash)$"];
@@ -113,14 +113,15 @@ async function fetchBusinesses(center: Position) {
   const data = await response.json();
   if (!Array.isArray(data.elements) || data.remark) throw new Error("Incomplete business search");
   const places: Place[] = data.elements.map(openPlace).filter(Boolean);
-  return places.filter((place) => distanceMeters(center, place) <= 1000);
+  return places.filter((place) => distanceMeters(center, place) <= radius);
 }
 
 // When the regional mirror is busy, use a single bounded name or category search.
-async function limitedSearch(center: Position, category: unknown, query: string) {
+async function limitedSearch(center: Position, category: unknown, query: string, radius: number) {
   const { lat, lng } = center;
-  const dx = 0.009 / Math.max(0.01, Math.cos(lat * Math.PI / 180));
-  const viewbox = [lng - dx, lat + 0.009, lng + dx, lat - 0.009].map((v) => v.toFixed(4)).join(",");
+  const span = 0.009 * (radius / 1000);
+  const dx = span / Math.max(0.01, Math.cos(lat * Math.PI / 180));
+  const viewbox = [lng - dx, lat + span, lng + dx, lat - span].map((v) => v.toFixed(4)).join(",");
   const kinds = new Map([["coffee", "cafe"], ["beauty", "hairdresser"], ["bakery", "bakery"]]);
   const kind = kinds.get(typeof category === "string" ? category : "") ?? "restaurant";
   const hits = await lookup({
@@ -136,18 +137,18 @@ async function limitedSearch(center: Position, category: unknown, query: string)
         "addr:street": hit.address?.road, "addr:city": hit.address?.city,
       },
     });
-    return place && distanceMeters(center, place) <= 1000 ? [place] : [];
+    return place && distanceMeters(center, place) <= radius ? [place] : [];
   });
   const label = query ? `“${query}”` : `${kind} listings`;
   return { places, notice: `Limited results for ${label}. Choose another category or search again for the full area.` };
 }
 
-export async function nearbyBusinesses(center: Position, category: unknown, query: string) {
+export async function nearbyBusinesses(center: Position, category: unknown, query: string, radius = 1000) {
   try {
-    const places = await fetchBusinesses(center);
+    const places = await fetchBusinesses(center, radius);
     if (places.length) return { places, notice: null };
   } catch {
     // A busy instance can return an HTML error with a 200 status.
   }
-  return limitedSearch(center, category, query);
+  return limitedSearch(center, category, query, radius);
 }

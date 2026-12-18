@@ -13,12 +13,14 @@ The landing page, sign-in, account, and map share four regional art directions. 
 
 Every scene is drawn with inline SVG and animated with GSAP and CSS. The page uses no photographic imagery or remote video service. Its filmstrip selects scenes, and the transport supports previous, next, pause, and resume. Motion pauses offscreen and respects `prefers-reduced-motion`.
 
+Until you pick one, the edition follows the browser's preferred languages and time zone.
+
 ## Run locally
 
-Requires Node.js 20 or newer.
+Requires Node.js 22 or newer.
 
 1. Install dependencies with `npm install`.
-2. Copy `.env.example` to `.env.local` and set `BETTER_AUTH_SECRET` to a long random value. On Windows: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+2. Create `.env.local` and set `BETTER_AUTH_SECRET` to a long random value. On Windows: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
 3. Run `npm run dev` and open http://localhost:3000.
 
 `npm run dev` creates the SQLite file at `data/app.db` automatically. Without a configured email provider, sign-in codes print in the terminal running the dev server. These codes and test accounts are for local use only.
@@ -27,7 +29,7 @@ Requires Node.js 20 or newer.
 
 The full Nearby app runs at **https://nearby.wilk-6dc.workers.dev/** with the same home page, map, sign-in, community submissions, account page, and authenticated MCP endpoint at `/api/mcp`. The read-only public agent Worker remains at `https://nearby-agent.wilk-6dc.workers.dev/mcp`.
 
-The Workers deployment uses the OpenNext Cloudflare adapter and Cloudflare D1 database `nearby-main` for Better Auth tables, community submissions, and agent tokens. The `DB` binding is configured in `wrangler.jsonc`. Local development keeps the SQLite path.
+The Workers deployment uses the OpenNext Cloudflare adapter and Cloudflare D1 database `nearby-main` for Better Auth tables, community submissions, website demos, and agent tokens. The `DB` binding is configured in `wrangler.jsonc`. Local development keeps the SQLite path.
 
 Build and deploy with:
 
@@ -35,6 +37,10 @@ Build and deploy with:
 npm run build:cloudflare
 npm run deploy:cloudflare
 ```
+
+After building, run `npm run preview:cloudflare` to preview the Worker with local D1. The preview applies pending migrations from `migrations/` to local D1 first. Apply schema changes to production D1 with `npx wrangler d1 migrations apply DB --remote` before deploying.
+
+The production app Worker is named `nearby-original`. The small proxy in `cloudflare/nearby-proxy` owns the public `nearby` name and forwards requests to the app. Deploy the app with `npm run deploy:cloudflare`, then deploy the proxy with `npx wrangler deploy --config cloudflare/nearby-proxy/wrangler.jsonc`. Keep both names when deploying.
 
 The Cloudflare build disables Next.js Cache Components because OpenNext does not fully support them on Workers yet. `npm run build` still uses the original local configuration. Set `BETTER_AUTH_URL` to the public origin and configure Cloudflare secrets for `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, and optional Google credentials before relying on production sign-in.
 
@@ -48,12 +54,12 @@ Google and email sign-in use the same account when their verified email addresse
 
 ## Find a business and prepare a proposal
 
-1. Open [the map](http://localhost:3000/map). It starts with 20 selected Đà Nẵng listings. Choose **Near me** on localhost or HTTPS, enter an area and press **Search**, or move the map and choose **Search this area**.
+1. Open [the map](http://localhost:3000/map). It starts with the last position you searched around, or with the city Cloudflare infers from your network, and lists the businesses around it. With neither it shows 20 selected Đà Nẵng listings. Choose **Near me** on localhost or HTTPS for your exact position, enter an area and press **Search**, or move the map and choose **Search this area**. The radius selector beside the result count searches 1, 3, 5, or 10 km.
 2. Filter the results by business type, name or website status. OpenStreetMap results put listings without recognized brand or network tags first, sorted by distance within each group. These tags only approximate business size. A missing link means the listing has no recorded website. Check with the business before offering a new site.
 3. Open a row or pin. Visit the linked site, write your observation and edit the suggested improvement. **Copy brief** prepares a prompt for a separate design review in chat. **Print proposal** supports Save as PDF in the browser.
 4. Edit the introduction and use **Copy message** or **Open email app**. Send from your own email app. Drafts stay in memory while the map is open.
 
-The default map uses Leaflet and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the ODbL. `src/lib/da-nang.json` is a selection from the December 14, 2026 extract. Typed areas use Nominatim. Browser coordinates are rounded to three decimals for location searches. The [regional Overpass service](https://ovp.dresel.systems/) returns up to 300 nearby shops, services and offices within 1 km. When unavailable, a bounded Nominatim search returns a smaller set for the current query or category, defaulting to restaurants. The app labels limited results. Public endpoints suit low-volume local testing. Follow the [tile policy](https://operations.osmfoundation.org/policies/tiles/) and [Nominatim policy](https://operations.osmfoundation.org/policies/nominatim/) when choosing production providers.
+The default map uses Leaflet and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the ODbL. `src/lib/da-nang.json` is a selection from the December 14, 2026 extract. Typed areas use Nominatim. Browser coordinates are rounded to three decimals for location searches. The [regional Overpass service](https://ovp.dresel.systems/) returns up to 300 nearby shops, services and offices within the selected radius, 1 km by default. When unavailable, a bounded Nominatim search returns a smaller set for the current query or category, defaulting to restaurants. The app labels limited results. Public endpoints suit low-volume local testing. Follow the [tile policy](https://operations.osmfoundation.org/policies/tiles/) and [Nominatim policy](https://operations.osmfoundation.org/policies/nominatim/) when choosing production providers.
 
 Run `npm run test:places` for the offline place search and proposal checks.
 
@@ -65,7 +71,11 @@ Submissions are validated on the client and server. The server rejects invalid c
 
 ## Generate a website demo and contact the owner
 
-The main loop is on the home page and map. Choose **Find a business**, open a listing, add an observation, and choose **Generate a website demo**. The server sends the verified listing facts and observation to OpenAI with a strict structured-output prompt. The result is saved to SQLite locally or Cloudflare D1 in production and opens at `/demo/[id]` as a public, clearly marked speculative concept.
+The main loop is on the home page and map. Sign in, choose **Find a business**, open a listing, add an observation, and choose **Generate a website demo**. The server sends the listing details from the browser and the observation to OpenAI with a strict structured-output prompt. The result is saved to SQLite locally or Cloudflare D1 in production and opens at `/demo/[id]` as a public, clearly marked speculative concept.
+
+Only signed-in users can generate demos, and each account can create 5 per minute and 30 per day. A slot is reserved before OpenAI is called, so parallel requests and deleted demos do not raise the limits, and an attempt that fails after its slot is reserved still counts. Every demo is linked to the account that created it. The account page lists your demos and can delete them, and demo pages tell search engines not to index them.
+
+The language selector beside the button sets the language of the demo page and the owner email. It defaults to the active edition, which follows the browser language until you choose one.
 
 The demo is rendered from plain structured fields, so it can never inject generated HTML or scripts. The prompt forbids inventing prices, awards, years in business, staff, testimonials, or menu items. The same result includes an owner email subject and body. **Open email app** opens a `mailto:` draft with the public demo link; the user sends it from their own email client.
 
@@ -77,12 +87,14 @@ OPENAI_API_KEY=sk-...
 OPENAI_MODEL=gpt-4.1-mini
 
 # Cloudflare Workers
-npx wrangler secret put OPENAI_API_KEY --name nearby
+npx wrangler secret put OPENAI_API_KEY --name nearby-original
 ```
 
 `OPENAI_MODEL` is optional. The default is `gpt-4.1-mini`; choose a model available to your OpenAI project. The key stays server-side and is never sent to the browser. Without it, the UI explains that AI demo generation is not connected yet.
 
 ## Agent plugin (MCP)
+
+See [the agent setup guide](docs/agent-setup.md) for a working public connection, Google sign-in setup, and the authenticated workflow.
 
 Nearby exposes a remote MCP server over Streamable HTTP using JSON-RPC 2.0. Sign in, open `/account`, and create a personal token under **Connect an agent**. Copy the client config or use the endpoint and token in any MCP-compatible client:
 
@@ -134,13 +146,13 @@ Set all three values in `.env.local` and restart the dev server to use Google Ma
 2. **Browser key:** Enable **Maps JavaScript API**. Create a separate API key restricted to that API and to your website origins (`http://localhost:3000/*` for local development). Save it as `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`.
 3. **Map ID:** In Google Maps Platform, create a Map ID with the JavaScript map type, vector rendering, and a light style. Save it as `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID`.
 
-NEXT_PUBLIC values are visible in the browser, which is why the two keys have separate restrictions. Searches go through `/api/places/search` so the server key is never sent to visitors. Typed searches use Google Places Text Search with a 12 km bias when a location is known. “Near me” with no search words uses Google Places Nearby Search within 5 km. Each search returns up to 20 results. The route caps requests to 30 per minute per client; for production traffic, add bot protection and a durable rate limit in front of it.
+NEXT_PUBLIC values are visible in the browser, which is why the two keys have separate restrictions. Searches go through `/api/places/search` so the server key is never sent to visitors. Typed searches use Google Places Text Search with a 12 km bias when a location is known. “Near me” with no search words uses Google Places Nearby Search within the selected radius, 5 km by default. Each search returns up to 20 results. The route caps requests to 30 per minute per client; for production traffic, add bot protection and a durable rate limit in front of it.
 
 Map search shows business name, category, address, website, phone, rating, open status, and hours. Results come from Google and may be incomplete. Businesses without a Google listing need the separate community-submission feature planned for Nearby.
 
 ## Before going live
 
-Local development uses SQLite on the local filesystem. The Cloudflare deployment uses D1 for auth, submissions, and agent tokens. Add bot protection, per-inbox and per-IP email throttling, and a privacy policy before opening public sign-up. Run `npm run build` and `npm run build:cloudflare` to check both builds.
+Local development uses SQLite on the local filesystem. The Cloudflare deployment uses D1 for auth, submissions, demos, and agent tokens. Add bot protection, per-inbox and per-IP email throttling, and a privacy policy before opening public sign-up. Run `npm run lint`, `npm run typecheck`, and `npm test` for the checks that GitHub Actions runs on pushes to `main` and `codex/*` and on pull requests. Run `npm run build` and `npm run build:cloudflare` to check both builds.
 
 ## Not built yet
 

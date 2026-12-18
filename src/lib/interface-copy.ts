@@ -62,10 +62,12 @@ const labels: Record<string, Row> = {
   "Message to the owner": ["Message au propriétaire","Mensaje al propietario","Tin nhắn cho chủ cửa hàng","मालिक को संदेश","ข้อความถึงเจ้าของ"],
   "Copy message": ["Copier le message","Copiar mensaje","Sao chép tin nhắn","संदेश कॉपी करें","คัดลอกข้อความ"],
   "Open email app": ["Ouvrir la messagerie","Abrir correo","Mở email","ईमेल खोलें","เปิดอีเมล"],
+  "Search radius": ["Rayon de recherche","Radio de búsqueda","Bán kính tìm kiếm","खोज का दायरा","รัศมีการค้นหา"],
+  "Demo language": ["Langue de la démo","Idioma de la demo","Ngôn ngữ bản demo","डेमो की भाषा","ภาษาของเดโม"],
 };
 
 export function translate(id: Edition, en: string, de: string) {
   if (id === "de") return de;
-  if (id === "world" || id === "uk" || id === "us") return en;
+  if (id === "world" || id === "uk" || id === "us" || id === "ua") return en;
   return labels[en]?.[column[id]] ?? en;
 }
