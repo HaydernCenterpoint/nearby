@@ -136,6 +136,11 @@ async function main() {
   assert.equal(nearbyBody.locationRestriction.circle.radius, 5000);
   assert.equal(nearbyBody.maxResultCount, 20);
   assert.ok(!("textQuery" in nearbyBody));
+  const narrowBias = await POST(jsonRequest({ query: "coffee shop", lat: 16.05, lng: 108.2, radius: 3000 }));
+  assert.equal(narrowBias.status, 200);
+  assert.equal(JSON.parse(String(upstream[2]?.init?.body)).locationBias.circle.radius, 3000);
+  await POST(jsonRequest({ query: "coffee shop", lat: 16.05, lng: 108.2, radius: 999 }));
+  assert.equal(JSON.parse(String(upstream[3]?.init?.body)).locationBias.circle.radius, 12000);
   globalThis.fetch = (async () => Response.json({ error: { message: "API key not valid" } }, { status: 403 })) as typeof fetch;
   const rejected = await POST(jsonRequest({ query: "coffee" }));
   assert.equal(rejected.status, 502);

@@ -27,12 +27,18 @@ function open() {
       demo_json TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     );
+    CREATE TABLE IF NOT EXISTS demo_usage (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
   `);
   const columns = db.prepare("PRAGMA table_info(business_demos)").all() as { name: string }[];
   if (!columns.some((column) => column.name === "user_id")) db.exec("ALTER TABLE business_demos ADD COLUMN user_id TEXT");
   db.exec(`
     CREATE INDEX IF NOT EXISTS business_demos_created_idx ON business_demos(created_at);
     CREATE INDEX IF NOT EXISTS business_demos_user_idx ON business_demos(user_id);
+    CREATE INDEX IF NOT EXISTS demo_usage_user_idx ON demo_usage(user_id, created_at);
   `);
   database = db;
   return db;
@@ -56,12 +62,16 @@ function summarize(row: { id: string; place_json: string; created_at: string }):
   }
 }
 
-export async function countRecentDemos(userId: string): Promise<{ lastMinute: number; lastDay: number }> {
-  const sql = "SELECT created_at FROM business_demos WHERE user_id = ? AND created_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 day')";
+export async function reserveDemo(userId: string, perMinute: number, perDay: number): Promise<boolean> {
+  const sql = `INSERT INTO demo_usage (user_id) SELECT ? WHERE
+    (SELECT COUNT(*) FROM demo_usage WHERE user_id = ? AND created_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 day')) < ?
+    AND (SELECT COUNT(*) FROM demo_usage WHERE user_id = ? AND created_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 minute')) < ?`;
   const d1 = await getD1();
-  const rows = d1 ? (await d1.prepare(sql).bind(userId).all<{ created_at: string }>()).results : open().prepare(sql).all(userId) as { created_at: string }[];
-  const minuteAgo = Date.now() - 60_000;
-  return { lastMinute: rows.filter((row) => Date.parse(row.created_at) > minuteAgo).length, lastDay: rows.length };
+  if (d1) {
+    const result = await d1.prepare(sql).bind(userId, userId, perDay, userId, perMinute).run();
+    return result.meta.changes > 0;
+  }
+  return open().prepare(sql).run(userId, userId, perDay, userId, perMinute).changes > 0;
 }
 
 export async function saveDemo(place: Place, demo: BusinessDemo, userId: string): Promise<SavedDemo> {

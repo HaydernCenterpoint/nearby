@@ -73,7 +73,7 @@ Submissions are validated on the client and server. The server rejects invalid c
 
 The main loop is on the home page and map. Sign in, choose **Find a business**, open a listing, add an observation, and choose **Generate a website demo**. The server sends the listing details from the browser and the observation to OpenAI with a strict structured-output prompt. The result is saved to SQLite locally or Cloudflare D1 in production and opens at `/demo/[id]` as a public, clearly marked speculative concept.
 
-Only signed-in users can generate demos, and each account can create 5 per minute and 30 per day. Every demo is linked to the account that created it. The account page lists your demos and can delete them, and demo pages tell search engines not to index them.
+Only signed-in users can generate demos, and each account can create 5 per minute and 30 per day. A slot is reserved before OpenAI is called, so parallel requests and deleted demos do not raise the limits, and an attempt that fails after its slot is reserved still counts. Every demo is linked to the account that created it. The account page lists your demos and can delete them, and demo pages tell search engines not to index them.
 
 The language selector beside the button sets the language of the demo page and the owner email. It defaults to the active edition, which follows the browser language until you choose one.
 

@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { demoPrompt, normalizeDemo } from "@/lib/demo";
 import { isDemoLanguage } from "@/lib/demo-copy";
-import { countRecentDemos, saveDemo } from "@/lib/demo-store";
+import { reserveDemo, saveDemo } from "@/lib/demo-store";
 import { normalizePlace } from "@/lib/place-input";
 
 const MINUTE_LIMIT = 5;
@@ -26,17 +26,14 @@ export async function POST(request: Request) {
   const language = typeof input === "object" && input && "language" in input && isDemoLanguage(input.language) ? input.language : "en";
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) return NextResponse.json({ error: "AI demo generation is not configured. Add OPENAI_API_KEY on the server." }, { status: 503 });
-  let recent: Awaited<ReturnType<typeof countRecentDemos>>;
+  let reserved: boolean;
   try {
-    recent = await countRecentDemos(session.user.id);
+    reserved = await reserveDemo(session.user.id, MINUTE_LIMIT, DAY_LIMIT);
   } catch (cause) {
-    console.error("Could not read demo usage", cause);
+    console.error("Could not reserve a demo slot", cause);
     return NextResponse.json({ error: "Could not check your demo usage. Try again." }, { status: 500 });
   }
-  if (recent.lastMinute >= MINUTE_LIMIT || recent.lastDay >= DAY_LIMIT) {
-    const error = recent.lastMinute >= MINUTE_LIMIT ? "You’re creating demos too quickly. Wait a minute and try again." : "You’ve reached today’s limit of 30 demos. Try again tomorrow.";
-    return NextResponse.json({ error }, { status: 429 });
-  }
+  if (!reserved) return NextResponse.json({ error: "You’ve reached your demo limit: 5 a minute and 30 a day. Try again later." }, { status: 429 });
   let response: Response;
   try {
     response = await fetch("https://api.openai.com/v1/responses", {

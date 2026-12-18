@@ -19,7 +19,7 @@ async function main() {
   `);
   existing.close();
   process.env.DATABASE_PATH = existing.name;
-  const { countRecentDemos, deleteDemo, getDemo, listUserDemos, saveDemo } = await import("../src/lib/demo-store");
+  const { deleteDemo, getDemo, listUserDemos, reserveDemo, saveDemo } = await import("../src/lib/demo-store");
 
   const place = normalizePlace({ id: "test-cafe", name: "Lan’s Corner Cafe", category: "Coffee", address: "1 Main Street", lat: 16.067, lng: 108.221, website: "https://example.com", hours: ["Mo-Su 07:00-19:00"] });
   assert.ok(place);
@@ -69,15 +69,24 @@ async function main() {
   const second = await saveDemo(place, demo, "user-2");
   assert.equal((await getDemo(first.id))?.demo.headline, demo.headline);
   assert.equal(await getDemo("short"), null);
-  assert.deepEqual(await countRecentDemos("user-1"), { lastMinute: 1, lastDay: 1 });
-  assert.deepEqual(await countRecentDemos("user-3"), { lastMinute: 0, lastDay: 0 });
   assert.deepEqual(await listUserDemos("user-1"), [{ id: first.id, name: place.name, createdAt: first.createdAt }]);
   assert.deepEqual((await listUserDemos("user-2")).map((item) => item.id), [second.id]);
+
+  assert.equal(await reserveDemo("user-1", 2, 3), true);
+  assert.equal(await reserveDemo("user-1", 2, 3), true);
+  assert.equal(await reserveDemo("user-1", 2, 3), false);
+  assert.equal(await reserveDemo("user-2", 2, 3), true);
+  assert.equal(await reserveDemo("user-1", 2, 5), false);
   assert.equal(await deleteDemo(first.id, "user-2"), false);
   assert.equal(await deleteDemo(first.id, "user-1"), true);
   assert.equal(await getDemo(first.id), null);
+  assert.equal(await reserveDemo("user-1", 2, 5), false);
   assert.equal(await deleteDemo(second.id, "user-2"), true);
-  const columns = new Database(existing.name).prepare("PRAGMA table_info(business_demos)").all() as { name: string }[];
+  const ledger = new Database(existing.name);
+  ledger.prepare("UPDATE demo_usage SET created_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-10 minutes')").run();
+  assert.equal(await reserveDemo("user-1", 5, 2), false);
+  assert.equal(await reserveDemo("user-2", 5, 2), true);
+  const columns = ledger.prepare("PRAGMA table_info(business_demos)").all() as { name: string }[];
   assert.ok(columns.some((column) => column.name === "user_id"));
   console.log("Demo prompt, validation, place input and demo store checks passed.");
 }

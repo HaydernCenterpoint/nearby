@@ -89,7 +89,7 @@ export async function POST(request: Request) {
 
   const circle = nearbyMode
     ? { center: { latitude: body.lat, longitude: body.lng }, radius: searchRadius(body.radius, 5000) }
-    : { center: { latitude: body.lat, longitude: body.lng }, radius: 12000 };
+    : { center: { latitude: body.lat, longitude: body.lng }, radius: searchRadius(body.radius, 12000) };
   const payload: Record<string, unknown> = nearbyMode
     ? { includedTypes: NEARBY_TYPES, maxResultCount: 20, rankPreference: "POPULARITY", locationRestriction: { circle }, languageCode: "en" }
     : { textQuery: query, pageSize: 20, languageCode: "en", ...(center ? { locationBias: { circle } } : {}) };

@@ -29,6 +29,12 @@ function normalized(value: string) {
   return value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d");
 }
 
+function rounded(center: unknown): Position | null {
+  if (!center || typeof center !== "object") return null;
+  const { lat, lng } = center as Record<string, unknown>;
+  return typeof lat === "number" && typeof lng === "number" ? { lat: Number(lat.toFixed(3)), lng: Number(lng.toFixed(3)) } : null;
+}
+
 function savedCenter(): Position | null {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(centerKey) ?? "null");
@@ -93,7 +99,7 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
     setSelectedId(null);
     setHighlighted(null);
     setSearchCenter(center);
-    const point = center && { lat: Number(center.lat.toFixed(3)), lng: Number(center.lng.toFixed(3)) };
+    const point = rounded(center);
     try {
       const response = await fetch("/api/places/search", {
         method: "POST",
@@ -109,8 +115,10 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
           : "Suche nicht verfügbar. Versuche es in einer Minute erneut."));
         return;
       }
-      setResult(center ? { ...data, center } : data);
-      if (point) rememberCenter(point);
+      const places = google && center ? data.places.filter((place: Place) => distanceMeters(center, place) <= nextRadius) : data.places;
+      setResult(center ? { ...data, center, places } : data);
+      const searched = point ?? rounded(data.center);
+      if (searched) rememberCenter(searched);
     } catch {
       setNotice(t("Couldn’t reach Nearby. Check your connection and try again.", "Nearby ist nicht erreichbar. Prüfe deine Verbindung."));
     } finally {
