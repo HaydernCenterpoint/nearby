@@ -11,9 +11,10 @@ import {
   Star, Storefront, X,
 } from "@phosphor-icons/react";
 import {
-  businessType, categoryName, CATEGORIES, compareLocalPlaces, DEFAULT_AREA, DEFAULT_CENTER, distanceMeters, placePhotoUrl, RADII,
+  businessType, categoryName, CATEGORIES, compareLocalPlaces, comparePlacesByDistance, DEFAULT_AREA, DEFAULT_CENTER, distanceMeters, placePhotoUrl, RADII,
   type Place, type PlaceCategory, type PlaceSearchResult, type Position,
 } from "@/lib/places";
+import { OPPORTUNITY_WEIGHTS, rankOpportunities, type OpportunityReason } from "@/lib/opportunity";
 import { BusinessReview, type Draft } from "./business-review";
 
 const OpenMap = dynamic(() => import("./open-map"), { ssr: false });
@@ -22,8 +23,29 @@ const icons = { all: Storefront, coffee: Coffee, food: ForkKnife, bakery: Bread,
 const perPage = 20;
 const germanCategories = { all: "Alle", coffee: "Cafés", food: "Restaurants", bakery: "Bäckereien", beauty: "Kosmetik" };
 const centerKey = "nearby.center";
+const germanReasons: Record<string, string> = {
+  "website-listed": "Website angegeben",
+  "no-website": "Keine Website angegeben",
+  "hours-listed": "Öffnungszeiten angegeben",
+  "no-hours": "Keine Öffnungszeiten angegeben",
+  "chain-unknown": "Kettenstatus unbekannt",
+  "chain-tagged": "Kette markiert",
+  "no-chain-tag": "Keine Kettenmarkierung",
+  "distance-unknown": "Entfernung unbekannt",
+  "distance-500m": "Weniger als 500 m",
+  "distance-1km": "Weniger als 1 km",
+  "distance-3km": "Weniger als 3 km",
+  "distance-5km": "Weniger als 5 km",
+  "distance-10km": "Weniger als 10 km",
+  "distance-far": "Über 10 km",
+};
 
+type SortMode = "map" | "distance" | "opportunity";
 type Props = { mapsApiKey: string; mapsMapId: string; initialPlaces: Place[]; initialCenter?: Position | null };
+
+function reasonLabel(reason: OpportunityReason, de: boolean) {
+  return de ? germanReasons[reason.id] ?? reason.label : reason.label;
+}
 
 function normalized(value: string) {
   return value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d");
@@ -70,6 +92,7 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<PlaceCategory>("all");
   const [website, setWebsite] = useState("any");
+  const [sort, setSort] = useState<SortMode>("map");
   const [radius, setRadius] = useState(google ? 5000 : 1000);
   const [page, setPage] = useState(0);
   const [searchCenter, setSearchCenter] = useState<Position>();
@@ -195,10 +218,15 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
       return terms.every((word) => text.includes(word));
     });
     const center = result.center;
-    if (!google && center) filtered.sort((a, b) => compareLocalPlaces(a, b, center));
+    if (sort === "opportunity") return rankOpportunities(filtered, center).map((item) => item.place);
+    if (sort === "distance" && center) filtered.sort((a, b) => comparePlacesByDistance(a, b, center));
+    else if (!google && center) filtered.sort((a, b) => compareLocalPlaces(a, b, center));
     return filtered;
-  }, [google, result, website, category, query, de]);
+  }, [google, result, website, category, query, de, sort]);
 
+  const opportunityById = useMemo(() => new Map(
+    rankOpportunities(result.places, result.center).map((item) => [item.place.id, item] as const),
+  ), [result.places, result.center]);
   const start = page * perPage;
   const places = useMemo(() => matches.slice(start, start + perPage), [matches, start]);
   const selected = places.find((place) => place.id === selectedId);
@@ -293,6 +321,16 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
             <div className="flex items-center gap-3">
               {!google && <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="text-xs text-muted hover:underline">{sample ? t("Sample · Dec 2026", "Beispiel · Dez. 2026") : `${radius / 1000} km`} · © OSM</a>}
               <label className="relative">
+                <select aria-label={t("Sort businesses", "Betriebe sortieren")} value={sort} disabled={loading}
+                  onChange={(e) => { setSort(e.target.value as SortMode); setPage(0); }}
+                  className="min-h-9 cursor-pointer appearance-none rounded-lg border border-ink/15 bg-white pr-7 pl-3 text-sm font-medium hover:border-moss">
+                  <option value="map">{t("Map order", "Kartenreihenfolge")}</option>
+                  <option value="distance">{t("Distance", "Entfernung")}</option>
+                  <option value="opportunity">{t("Best first prospects", "Beste Chancen zuerst")}</option>
+                </select>
+                <CaretDown size={18} aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2" />
+              </label>
+              <label className="relative">
                 <select aria-label={t("Search radius", "Suchradius")} value={radius} disabled={loading} onChange={(e) => chooseRadius(Number(e.target.value))}
                   className="min-h-9 cursor-pointer appearance-none rounded-lg border border-ink/15 bg-white pr-7 pl-3 text-sm font-medium hover:border-moss">
                   {RADII.map((meters) => <option key={meters} value={meters}>{meters / 1000} km</option>)}
@@ -301,6 +339,12 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
               </label>
             </div>
           </div>
+          {sort === "opportunity" && <p className="border-b border-ink/10 bg-mist px-4 py-2 text-xs text-secondary">
+            {t(
+              `Transparent triage, not a quality prediction: no website +${OPPORTUNITY_WEIGHTS.noWebsite} · no hours +${OPPORTUNITY_WEIGHTS.noHours} · no chain tag +${OPPORTUNITY_WEIGHTS.noChainTag} · distance up to +${OPPORTUNITY_WEIGHTS.distance}. Unknown signals add 0.`,
+              `Transparente Auswahl, keine Qualitätsprognose: keine Website +${OPPORTUNITY_WEIGHTS.noWebsite} · keine Öffnungszeiten +${OPPORTUNITY_WEIGHTS.noHours} · keine Kettenmarkierung +${OPPORTUNITY_WEIGHTS.noChainTag} · Entfernung bis zu +${OPPORTUNITY_WEIGHTS.distance}. Unbekannte Angaben geben 0 Punkte.`,
+            )}
+          </p>}
           {loading ? (
             <div className="grid flex-1 place-items-center" role="status"><CircleNotch size={18} className="animate-spin text-moss" /><span className="sr-only">{t("Looking for local businesses", "Suche nach Betrieben")}</span></div>
           ) : places.length ? (
@@ -309,6 +353,7 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
                 {places.map((place, index) => {
                   const photo = place.photoName && mapsApiKey ? placePhotoUrl(place.photoName, mapsApiKey) : null;
                   const meters = result.center ? distanceMeters(result.center, place) : null;
+                  const opportunity = opportunityById.get(place.id);
                   return (
                     <li key={place.id}>
                       <button type="button" onClick={() => setSelectedId(place.id)} aria-haspopup="dialog"
@@ -340,6 +385,12 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
                               : <span className="inline-flex items-center gap-2 text-[#855413]"><GlobeX size={18} aria-hidden="true" />{t("No website listed", "Keine Website angegeben")}</span>}
                             {drafts[place.id] && <span className="text-moss">{t("· Draft", "· Entwurf")}</span>}
                           </span>
+                          {sort === "opportunity" && opportunity && <span className="flex flex-wrap items-center gap-1 pt-1 text-[11px] font-medium">
+                            <span className="rounded-full bg-forest px-2 py-0.5 text-white" title={t("Opportunity score out of 100", "Chancenbewertung von 0 bis 100")}>{opportunity.score}/100</span>
+                            {opportunity.reasons.map((reason) => <span key={reason.id} className={`rounded-full px-2 py-0.5 ${reason.points ? "bg-sage text-forest" : "bg-mist text-secondary"}`}>
+                              {reasonLabel(reason, de)} · +{reason.points}
+                            </span>)}
+                          </span>}
                         </span>
                         {photo && <Image src={photo} alt="" width={44} height={44} unoptimized className="size-11 rounded-lg object-cover" />}
                         <CaretRight size={18} className="shrink-0 text-muted group-hover:text-moss" aria-hidden="true" />
