@@ -63,6 +63,10 @@ export function compareLocalPlaces(a: Place, b: Place, center: Position) {
   return chainOrder || distanceMeters(a, center) - distanceMeters(b, center);
 }
 
+export function comparePlacesByDistance(a: Place, b: Place, center: Position) {
+  return distanceMeters(a, center) - distanceMeters(b, center) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+}
+
 const germanNames: Record<string, string> = {
   Cafe: "Café", Sewing: "Schneiderei", Bakery: "Bäckerei", Beauty: "Kosmetikstudio",
   Books: "Buchhandlung", Gift: "Geschenkeladen", Convenience: "Minimarkt", Clothes: "Modegeschäft",
