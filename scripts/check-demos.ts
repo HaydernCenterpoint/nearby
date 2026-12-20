@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
 import { demoPrompt, normalizeDemo } from "../src/lib/demo";
+import { demoPhoneHref, ownerEmailHref } from "../src/lib/demo-actions";
 import { DEMO_LANGUAGES, demoCopy, editionLanguage, isDemoLanguage } from "../src/lib/demo-copy";
 import { normalizePlace } from "../src/lib/place-input";
 
@@ -48,6 +49,14 @@ async function main() {
   assert.equal(normalizeDemo({ ...raw, services: [] }), null);
   assert.equal(normalizeDemo({ ...raw, palette: "purple" })?.palette, "sage");
   assert.equal(normalizePlace({ name: "x", category: "Coffee", lat: 16, lng: 108 }), null);
+  assert.equal(demoPhoneHref("+84 (90) 123-4567"), "tel:+84901234567");
+  assert.equal(demoPhoneHref(null), null);
+  assert.equal(demoPhoneHref("not listed"), null);
+  const ownerDraft = ownerEmailHref({ email: "owner@example.com", subject: demo.emailSubject, body: demo.emailBody, previewUrl: "https://nearby.example/demo/test-cafe" });
+  assert.ok(ownerDraft.startsWith("mailto:owner@example.com?subject="));
+  assert.match(decodeURIComponent(ownerDraft), /Open the independent preview: https:\/\/nearby\.example\/demo\/test-cafe/);
+  assert.match(decodeURIComponent(ownerDraft), /I made a simple homepage concept/);
+  assert.equal(ownerEmailHref({ subject: "Idea", body: "Draft", previewUrl: "/demo/test-cafe" }).startsWith("mailto:?subject="), true);
 
   for (const code of DEMO_LANGUAGES) {
     const copy = demoCopy(code);
