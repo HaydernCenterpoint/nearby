@@ -201,8 +201,11 @@ async function main() {
   assert.equal((await POST(request({ url: "http://127.0.0.1" }, "audit-private-route"))).status, 400);
 
   const originalFetch = globalThis.fetch;
+  const testGlobals = globalThis as { WebSocketPair?: unknown };
+  const originalWebSocketPair = testGlobals.WebSocketPair;
   try {
     let routeInit: RequestInit | undefined;
+    testGlobals.WebSocketPair = class {};
     globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
       routeInit = init;
       return htmlResponse(complete);
@@ -215,6 +218,8 @@ async function main() {
     assert.equal(routeInit?.credentials, "omit");
   } finally {
     globalThis.fetch = originalFetch;
+    if (originalWebSocketPair === undefined) delete testGlobals.WebSocketPair;
+    else testGlobals.WebSocketPair = originalWebSocketPair;
   }
 
   console.log("Site audit checks passed for findings, evidence, SSRF blocking, redirects, caps, failures and API responses.");
