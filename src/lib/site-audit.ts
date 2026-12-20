@@ -4,6 +4,7 @@ import { isIP } from "node:net";
 export const AUDIT_MAX_BYTES = 512 * 1024;
 export const AUDIT_TIMEOUT_MS = 10_000;
 const MAX_REDIRECTS = 3;
+const runtimeFetch = globalThis.fetch;
 
 export type AuditFinding = {
   id: "https" | "viewport" | "metadata" | "phone" | "hours" | "services";
@@ -123,32 +124,74 @@ function parseUrl(value: string) {
   return url;
 }
 
-async function publicDestination(value: string, resolve: Lookup) {
+function timeoutError() {
+  return new AuditError("The website took too long to respond. Try again or review it manually.", 504);
+}
+
+async function publicDestination(value: string, resolve: Lookup, signal: AbortSignal) {
   const url = parseUrl(value);
   const hostname = url.hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "").toLowerCase();
   if (isIP(hostname)) {
     if (!publicIp(hostname)) throw new AuditError("Private, local, and reserved network addresses cannot be audited.");
-    return url;
+    return { url, addresses: [{ address: hostname, family: isIP(hostname) }] };
   }
   if (!hostname.includes(".") || hostname === "localhost" || /\.(localhost|local|internal|home|lan)$/.test(hostname) || hostname === "metadata.google.internal") {
     throw new AuditError("Private, local, and reserved hostnames cannot be audited.");
   }
   let addresses: Address[];
+  let onAbort: (() => void) | undefined;
+  const aborted = new Promise<never>((_, reject) => {
+    onAbort = () => reject(timeoutError());
+    if (signal.aborted) onAbort();
+    else signal.addEventListener("abort", onAbort, { once: true });
+  });
   try {
-    addresses = await resolve(hostname, { all: true, verbatim: true });
-  } catch {
+    addresses = await Promise.race([resolve(hostname, { all: true, verbatim: true }), aborted]);
+  } catch (error) {
+    if (signal.aborted || (error instanceof AuditError && error.status === 504)) throw timeoutError();
     throw new AuditError("The website hostname could not be resolved. Check the URL and try again.", 502);
+  } finally {
+    if (onAbort) signal.removeEventListener("abort", onAbort);
   }
   if (!addresses.length || addresses.some(({ address }) => !publicIp(address))) {
     throw new AuditError("The website resolves to a private, local, or reserved network address and cannot be audited.");
   }
-  return url;
+  return { url, addresses };
+}
+
+export async function fetchNodePinned(url: URL, addresses: Address[], init: RequestInit) {
+  const { Agent, fetch: undiciFetch } = await import("undici");
+  const agent = new Agent({
+    connect: {
+      lookup: (_hostname, options, callback) => {
+        if (options.all) callback(null, addresses);
+        else callback(null, addresses[0].address, addresses[0].family);
+      },
+    },
+  });
+  try {
+    const response = await undiciFetch(url, { ...init, dispatcher: agent } as unknown as Parameters<typeof undiciFetch>[1]);
+    return {
+      response: response as unknown as Response,
+      close: () => agent.close().catch(() => undefined),
+    };
+  } catch (error) {
+    await agent.destroy().catch(() => undefined);
+    throw error;
+  }
+}
+
+function pinNodeFetch(options: AuditOptions, fetchImpl: typeof fetch) {
+  const cloudflare = typeof (globalThis as { WebSocketPair?: unknown }).WebSocketPair !== "undefined"
+    || globalThis.navigator?.userAgent === "Cloudflare-Workers";
+  return !options.fetchImpl && fetchImpl === runtimeFetch && !cloudflare && typeof process !== "undefined" && Boolean(process.versions?.node);
 }
 
 function attributes(tag: string) {
   const result: Record<string, string> = {};
+  const openingTag = tag.match(/^<[^>]+>/)?.[0] ?? tag;
   const pattern = /([:\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g;
-  for (const match of tag.matchAll(pattern)) result[match[1].toLowerCase()] = match[2] ?? match[3] ?? match[4] ?? "";
+  for (const match of openingTag.matchAll(pattern)) result[match[1].toLowerCase()] = match[2] ?? match[3] ?? match[4] ?? "";
   return result;
 }
 
@@ -288,48 +331,61 @@ export async function auditSite(value: string, options: AuditOptions = {}): Prom
   const requestedUrl = current;
   try {
     for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects += 1) {
-      const url = await publicDestination(current, resolve);
+      const { url, addresses } = await publicDestination(current, resolve, controller.signal);
       let response: Response;
+      let close: (() => Promise<void>) | undefined;
+      const init: RequestInit = {
+        method: "GET",
+        headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "NearbySiteAudit/1.0" },
+        cache: "no-store",
+        credentials: "omit",
+        redirect: "manual",
+        referrerPolicy: "no-referrer",
+        signal: controller.signal,
+      };
       try {
-        response = await fetchImpl(url, {
-          method: "GET",
-          headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "NearbySiteAudit/1.0" },
-          cache: "no-store",
-          credentials: "omit",
-          redirect: "manual",
-          referrerPolicy: "no-referrer",
-          signal: controller.signal,
-        });
-      } catch (error) {
-        if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) {
-          throw new AuditError("The website took too long to respond. Try again or review it manually.", 504);
-        }
-        throw new AuditError("The website could not be reached. Check the URL or review it manually.", 502);
-      }
-      if ([301, 302, 303, 307, 308].includes(response.status)) {
-        await response.body?.cancel().catch(() => undefined);
-        const location = response.headers.get("location");
-        if (!location) throw new AuditError("The website returned an invalid redirect.", 502);
-        if (redirects === MAX_REDIRECTS) throw new AuditError("The website redirected too many times. Check the URL or review it manually.", 502);
         try {
-          current = new URL(location, url).toString();
-        } catch {
-          throw new AuditError("The website returned an invalid redirect.", 502);
+          if (pinNodeFetch(options, fetchImpl)) {
+            const pinned = await fetchNodePinned(url, addresses, init);
+            response = pinned.response;
+            close = pinned.close;
+          } else {
+            response = await fetchImpl(url, init);
+          }
+        } catch (error) {
+          if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) throw timeoutError();
+          throw new AuditError("The website could not be reached. Check the URL or review it manually.", 502);
         }
-        continue;
+        if ([301, 302, 303, 307, 308].includes(response.status)) {
+          await response.body?.cancel().catch(() => undefined);
+          const location = response.headers.get("location");
+          if (!location) throw new AuditError("The website returned an invalid redirect.", 502);
+          if (redirects === MAX_REDIRECTS) throw new AuditError("The website redirected too many times. Check the URL or review it manually.", 502);
+          try {
+            current = new URL(location, url).toString();
+          } catch {
+            throw new AuditError("The website returned an invalid redirect.", 502);
+          }
+          continue;
+        }
+        if (!response.ok) {
+          await response.body?.cancel().catch(() => undefined);
+          throw new AuditError(`The website returned HTTP ${response.status}. Check the URL or review it manually.`, 502);
+        }
+        const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
+        if (contentType && !contentType.includes("text/html") && !contentType.includes("application/xhtml+xml")) {
+          await response.body?.cancel().catch(() => undefined);
+          throw new AuditError("The URL did not return an HTML page. Try the business homepage instead.", 422);
+        }
+        const { html, bytes, truncated } = await readHtml(response, maxBytes);
+        if (!contentType && !/^\s*(?:<!doctype\s+html|<html\b|<head\b|<body\b)/i.test(html)) {
+          throw new AuditError("The URL did not return recognizable HTML. Try the business homepage instead.", 422);
+        }
+        usefulHtml(html);
+        return analyzeHtml(html, url.toString(), bytes, truncated, (options.now ?? (() => new Date()))().toISOString(), requestedUrl);
+      } finally {
+        await close?.();
       }
-      if (!response.ok) throw new AuditError(`The website returned HTTP ${response.status}. Check the URL or review it manually.`, 502);
-      const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
-      if (contentType && !contentType.includes("text/html") && !contentType.includes("application/xhtml+xml")) {
-        await response.body?.cancel().catch(() => undefined);
-        throw new AuditError("The URL did not return an HTML page. Try the business homepage instead.", 422);
-      }
-      const { html, bytes, truncated } = await readHtml(response, maxBytes);
-      if (!contentType && !/^\s*(?:<!doctype\s+html|<html\b|<head\b|<body\b)/i.test(html)) {
-        throw new AuditError("The URL did not return recognizable HTML. Try the business homepage instead.", 422);
-      }
-      usefulHtml(html);
-      return analyzeHtml(html, url.toString(), bytes, truncated, (options.now ?? (() => new Date()))().toISOString(), requestedUrl);
     }
     throw new AuditError("The website redirected too many times.", 502);
   } finally {

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { analyzeHtml, AuditError, auditSite, type AuditOptions } from "../src/lib/site-audit";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { analyzeHtml, AuditError, auditSite, fetchNodePinned, type AuditOptions } from "../src/lib/site-audit";
 import { POST } from "../src/app/api/audit/route";
 
 function fixture(name: string) {
@@ -54,6 +56,33 @@ async function main() {
   assert.equal(calls[0].init?.cache, "no-store");
   assert.ok(!Object.keys(calls[0].init?.headers ?? {}).some((header) => /^(cookie|authorization)$/i.test(header)));
 
+  let pinnedHost = "";
+  let pinnedPath = "";
+  const pinnedServer = createServer((incoming, outgoing) => {
+    pinnedHost = incoming.headers.host ?? "";
+    pinnedPath = incoming.url ?? "";
+    outgoing.writeHead(200, { "Content-Type": "text/html" });
+    outgoing.end(complete);
+  });
+  pinnedServer.listen(0, "127.0.0.1");
+  await once(pinnedServer, "listening");
+  const address = pinnedServer.address();
+  assert.ok(address && typeof address === "object");
+  const pinnedPort = address.port;
+  try {
+    const pinned = await fetchNodePinned(new URL(`http://example.com:${pinnedPort}/pinned`), [{ address: "127.0.0.1", family: 4 }], { method: "GET" });
+    try {
+      assert.equal(await pinned.response.text(), complete);
+    } finally {
+      await pinned.close();
+    }
+  } finally {
+    pinnedServer.close();
+    await once(pinnedServer, "close");
+  }
+  assert.equal(pinnedHost, `example.com:${pinnedPort}`);
+  assert.equal(pinnedPath, "/pinned");
+
   const gaps = await auditSite("http://example.com", {
     fetchImpl: async () => htmlResponse(opportunities), lookup: publicLookup, now: fixedNow,
   });
@@ -62,6 +91,14 @@ async function main() {
   assert.match(gaps.findings.find((finding) => finding.id === "metadata")?.observed ?? "", /meta description/);
   assert.match(gaps.findings.find((finding) => finding.id === "phone")?.evidence ?? "", /no anchor with an href beginning tel:/);
   assert.ok(gaps.findings.every((finding) => finding.suggestion.length > 20));
+
+  const nestedSvg = analyzeHtml(`<!doctype html><html><head><title>Example</title><meta name="description" content="Example business"><meta name="viewport" content="width=device-width"></head><body>
+    <a href="tel:+84236123456"><svg><use href="#phone"></use></svg>Call us</a>
+    <a href="/services"><svg><use href="#services"></use></svg>Services</a>
+    <p>Opening hours: 9am–5pm</p></body></html>`, "https://example.com/", 512, false, fixedNow().toISOString());
+  assert.equal(nestedSvg.findings.find((finding) => finding.id === "phone")?.status, "good");
+  assert.match(nestedSvg.findings.find((finding) => finding.id === "phone")?.observed ?? "", /tel:\+84236123456/);
+  assert.equal(nestedSvg.findings.find((finding) => finding.id === "services")?.status, "good");
 
   let unexpectedFetch = 0;
   const blockedFetch = async () => {
@@ -126,6 +163,29 @@ async function main() {
   await expectAuditError(auditSite("https://example.com", {
     lookup: publicLookup, fetchImpl: async () => htmlResponse("not found", { status: 404 }),
   }), /HTTP 404/, 502);
+
+  let failedBodyCancelled = false;
+  const failedBody = new ReadableStream<Uint8Array>({
+    pull() {},
+    cancel() { failedBodyCancelled = true; },
+  });
+  await expectAuditError(auditSite("https://example.com", {
+    lookup: publicLookup,
+    fetchImpl: async () => new Response(failedBody, { status: 503, headers: { "Content-Type": "text/html" } }),
+  }), /HTTP 503/, 502);
+  assert.equal(failedBodyCancelled, true);
+
+  let stalledDnsFetch = false;
+  await expectAuditError(auditSite("https://example.com", {
+    lookup: () => new Promise(() => {}),
+    timeoutMs: 20,
+    fetchImpl: async () => {
+      stalledDnsFetch = true;
+      return htmlResponse(complete);
+    },
+  }), /took too long/, 504);
+  assert.equal(stalledDnsFetch, false);
+
   await expectAuditError(auditSite("https://example.com", {
     lookup: publicLookup, fetchImpl: async () => { throw new Error("offline"); },
   }), /could not be reached/, 502);
