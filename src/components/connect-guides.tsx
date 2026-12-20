@@ -5,7 +5,7 @@ import { Check, Copy } from "@phosphor-icons/react";
 
 type Snippet = { id: string; label: string; note: string; code: string };
 
-export function ConnectGuides({ publicEndpoint, authEndpoint }: { publicEndpoint: string; authEndpoint: string }) {
+export function ConnectGuides({ publicEndpoint, authEndpoint, skillUrl }: { publicEndpoint: string; authEndpoint: string; skillUrl: string }) {
   const [copied, setCopied] = useState("");
 
   async function copy(id: string, value: string) {
@@ -22,14 +22,20 @@ export function ConnectGuides({ publicEndpoint, authEndpoint }: { publicEndpoint
     {
       id: "claude-code",
       label: "Claude Code",
-      note: "Run once in your terminal to add the public, no-auth server.",
+      note: "Run once in your terminal. No login or API key needed.",
       code: `claude mcp add --transport http nearby ${publicEndpoint}`,
     },
     {
       id: "codex",
       label: "Codex CLI",
-      note: "Connects directly to live OpenStreetMap discovery and proposal drafting.",
+      note: "Adds live business discovery, smart ranking, and proposal drafting with no login.",
       code: `codex mcp add nearby --url ${publicEndpoint}`,
+    },
+    {
+      id: "skill",
+      label: "Skill / command file (SKILL.md)",
+      note: "Download the ready-to-use plugin instruction file into your skills folder so your agent knows the full workflow.",
+      code: `curl -fsSL ${skillUrl} -o ~/.codex/skills/nearby/SKILL.md --create-dirs`,
     },
     {
       id: "cursor",
@@ -62,13 +68,13 @@ export function ConnectGuides({ publicEndpoint, authEndpoint }: { publicEndpoint
             {copied === "url" ? "Copied" : "Copy URL"}
           </button>
         </div>
-        <p className="mt-3 text-sm text-secondary">Tools: <code>find_businesses</code> (live OpenStreetMap anywhere in the world), <code>get_business</code>, and <code>create_proposal</code>.</p>
+        <p className="mt-3 text-sm text-secondary">Tools: <code>recommend_businesses</code> (scores small local leads around you), <code>find_businesses</code>, <code>get_business</code>, and <code>create_proposal</code>, plus the <code>find_best_clients</code> prompt command.</p>
       </div>
 
       {snippets.map((item) => (
         <section key={item.id} className="rounded-2xl border hairline bg-white p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
               <h2 className="font-display text-xl font-semibold">{item.label}</h2>
               <p className="mt-1 text-sm text-secondary">{item.note}</p>
             </div>

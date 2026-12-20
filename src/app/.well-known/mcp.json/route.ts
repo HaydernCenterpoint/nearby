@@ -10,6 +10,7 @@ export async function GET(request: Request) {
       homepage: origin,
       documentation: `${origin}/connect`,
       llmsTxt: `${origin}/llms.txt`,
+      skillUrl: `${origin}/nearby-skill.md`,
       servers: [
         {
           id: "nearby-public",
@@ -17,7 +18,8 @@ export async function GET(request: Request) {
           transport: "streamable-http",
           auth: "none",
           readOnly: true,
-          tools: ["find_businesses", "get_business", "create_proposal"],
+          tools: ["recommend_businesses", "find_businesses", "get_business", "create_proposal"],
+          prompts: ["find_best_clients"],
         },
         {
           id: "nearby-authenticated",
@@ -25,7 +27,7 @@ export async function GET(request: Request) {
           transport: "streamable-http",
           auth: "bearer",
           tokenSetupUrl: `${origin}/account`,
-          tools: ["search_businesses", "get_business", "research_business", "create_proposal", "generate_demo", "draft_outreach", "submit_business"],
+          tools: ["recommend_businesses", "search_businesses", "get_business", "research_business", "create_proposal", "generate_demo", "draft_outreach", "submit_business"],
         },
       ],
     },

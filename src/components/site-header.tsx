@@ -9,6 +9,7 @@ export async function SiteHeader({ exploring = false }: { exploring?: boolean })
   const links = (
     <>
       {!exploring && <Link href="/map"><CopyText en="Explore" de="Entdecken" /></Link>}
+      <Link href="/connect"><CopyText en="AI plugin" de="KI-Plugin" /></Link>
       <Link href="/#how-it-works"><CopyText en="How it works" de="So geht’s" /></Link>
       <Link className="account-link" href={session ? "/account" : "/sign-in"}>{session ? <CopyText en="Your account" de="Mein Konto" /> : <CopyText en="Sign in" de="Anmelden" />}</Link>
     </>

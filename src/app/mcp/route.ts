@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import daNang from "@/lib/da-nang.json";
 import { findArea, isPosition, nearbyBusinesses, openPlace } from "@/lib/open-places";
-import { businessType, compareLocalPlaces, DEFAULT_CENTER, searchRadius, type Place, type PlaceCategory } from "@/lib/places";
+import { businessType, compareLocalPlaces, DEFAULT_CENTER, recommendPlaces, searchRadius, type Place, type PlaceCategory } from "@/lib/places";
 import { initialDraft, ownerMessage, projectBrief } from "@/lib/proposal";
 import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
 import { listPublicSubmissions } from "@/lib/submission-store";
@@ -14,6 +14,21 @@ const CORS_HEADERS = {
 };
 
 const PUBLIC_TOOLS = [
+  {
+    name: "recommend_businesses",
+    description: "Rank the best small, independent local businesses around an area or coordinates to contact first. Scores missing websites, independence, reachable contact details, listed hours, and distance. No sign-in required.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        area: { type: "string", description: "City or neighborhood name (e.g. 'Shoreditch, London' or 'Kreuzberg, Berlin')." },
+        lat: { type: "number", description: "Optional latitude near the user." },
+        lng: { type: "number", description: "Optional longitude near the user." },
+        radius: { type: "integer", description: "Search radius in meters (1000, 3000, 5000, or 10000). Default 3000." },
+        category: { type: "string", enum: ["all", "coffee", "food", "bakery", "beauty"], description: "Optional business type filter." },
+        limit: { type: "integer", minimum: 1, maximum: 15, description: "How many top picks to return, default 5." },
+      },
+    },
+  },
   {
     name: "find_businesses",
     description: "Find local businesses near a city/neighborhood name or coordinates using live OpenStreetMap data, plus community submissions and the Đà Nẵng sample set. Public and read-only.",
@@ -56,6 +71,17 @@ const PUBLIC_TOOLS = [
         idea: { type: "string", description: "Optional proposed improvement." },
       },
     },
+  },
+] as const;
+
+const PUBLIC_PROMPTS = [
+  {
+    name: "find_best_clients",
+    description: "Find and rank the best small local businesses around you to approach, and draft a respectful outreach proposal for the top pick.",
+    arguments: [
+      { name: "area", description: "City or neighborhood near you (optional).", required: false },
+      { name: "category", description: "Business type: all, coffee, food, bakery, or beauty (optional).", required: false },
+    ],
   },
 ] as const;
 
@@ -133,6 +159,33 @@ function buildPlaceFromArgs(args: Record<string, unknown>): Place | null {
 }
 
 async function callPublicTool(name: string, args: Record<string, unknown>): Promise<ToolResult> {
+  if (name === "recommend_businesses") {
+    try {
+      const area = typeof args.area === "string" ? args.area.trim().slice(0, 100) : "";
+      const center = isPosition(args) ? { lat: args.lat, lng: args.lng } : null;
+      const rawLimit = typeof args.limit === "number" ? args.limit : 5;
+      const limit = Math.min(15, Math.max(1, Math.floor(Number.isFinite(rawLimit) ? rawLimit : 5)));
+      if (center || area) {
+        const origin = center ?? await findArea(area);
+        if (!origin) return jsonTool({ error: `Could not find "${area}". Try adding a city or country.` }, true);
+        const radius = searchRadius(args.radius, 3000);
+        const result = await nearbyBusinesses(origin, args.category, "", radius);
+        const matched = filterPlaces(result.places, args);
+        const recommendations = recommendPlaces(matched, origin, limit);
+        return jsonTool({ source: "openstreetmap", center: origin, radius, notice: result.notice, count: matched.length, recommendations });
+      }
+      const all = filterPlaces(await knownBusinesses(), args);
+      const recommendations = recommendPlaces(all, DEFAULT_CENTER, limit);
+      return jsonTool({
+        source: "nearby-directory",
+        notice: "Pass your area or lat/lng coordinates to rank live small businesses around you.",
+        count: all.length,
+        recommendations,
+      });
+    } catch {
+      return jsonTool({ error: "OpenStreetMap search is busy. Try again in a moment." }, true);
+    }
+  }
   if (name === "find_businesses") {
     try {
       const result = await findBusinesses(args);
@@ -174,14 +227,32 @@ async function handleOne(request: RpcRequest): Promise<{ response?: unknown; not
   if (request.method === "initialize") {
     return respond({
       protocolVersion: typeof params.protocolVersion === "string" ? params.protocolVersion : "2025-06-18",
-      capabilities: { tools: {} },
+      capabilities: { tools: {}, prompts: {} },
       serverInfo: { name: "nearby", version: "1.0.0" },
-      instructions: "Public read-only Nearby MCP server. Use find_businesses with an area or lat/lng to search live OpenStreetMap listings, then create_proposal to draft a brief and respectful owner outreach message. For website research (emails & social links), demo generation, outreach drafting, and business submissions, connect to /api/mcp with a personal bearer token from /account.",
+      instructions: "Public no-login Nearby MCP server. Start with recommend_businesses (area or lat/lng) to rank the best small independent businesses around you, or find_businesses to browse wider results, then call create_proposal for the top pick. For live website research, AI demo pages, and adding listings, connect to /api/mcp with a personal token from /account.",
     });
   }
   if (request.method === "notifications/initialized" || request.method === "notifications/cancelled") return { notification: true };
   if (request.method === "ping") return respond({});
   if (request.method === "tools/list") return respond({ tools: PUBLIC_TOOLS });
+  if (request.method === "prompts/list") return respond({ prompts: PUBLIC_PROMPTS });
+  if (request.method === "prompts/get") {
+    const promptName = typeof params.name === "string" ? params.name : "";
+    if (promptName !== "find_best_clients") return { response: { jsonrpc: "2.0", id: request.id, error: { code: -32602, message: "Unknown prompt" } } };
+    const promptArgs = params.arguments && typeof params.arguments === "object" ? params.arguments as Record<string, unknown> : {};
+    const area = typeof promptArgs.area === "string" && promptArgs.area.trim() ? promptArgs.area.trim() : "my area";
+    const category = typeof promptArgs.category === "string" && promptArgs.category.trim() ? promptArgs.category.trim() : "all";
+    return respond({
+      description: "Rank nearby small businesses and draft a proposal for the best match.",
+      messages: [{
+        role: "user",
+        content: {
+          type: "text",
+          text: `Use recommend_businesses for ${area} (category: ${category}, limit: 5). Summarize why each business is a strong independent prospect, then call create_proposal for the #1 pick.`,
+        },
+      }],
+    });
+  }
   if (request.method === "tools/call") {
     const toolName = typeof params.name === "string" ? params.name : "";
     const args = params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments) ? params.arguments as Record<string, unknown> : {};
@@ -201,7 +272,7 @@ function setupHtml(origin: string) {
     p{color:#43554e;line-height:1.65;max-width:60ch}.card{margin-top:24px;border:1px solid #dce3dd;border-radius:16px;background:#fff;padding:22px}
     code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}pre{overflow-x:auto;border-radius:12px;background:#142a24;color:#f8f9f6;padding:16px;font-size:13px;line-height:1.55}
     a{color:#1f5c46;font-weight:650}
-  </style></head><body><main><div class="k">Nearby · Public MCP server</div><h1>Connect your AI agent</h1><p>This is a live, read-only Streamable HTTP MCP endpoint. Add the URL below to Claude, Cursor, VS Code, or Codex — no sign-in required.</p><div class="card"><p><strong>Endpoint:</strong> <code>${endpoint}</code></p><p><strong>Tools:</strong> <code>find_businesses</code>, <code>get_business</code>, <code>create_proposal</code></p><pre>${config}</pre><p><a href="/connect">Full setup guide for every client →</a> · <a href="/account">Get a token for research &amp; submissions →</a></p></div></main></body></html>`;
+  </style></head><body><main><div class="k">Nearby · Public MCP server</div><h1>Connect your AI agent</h1><p>This is a live, read-only Streamable HTTP MCP endpoint. Add the URL below to Claude, Cursor, VS Code, or Codex — no sign-in required.</p><div class="card"><p><strong>Endpoint:</strong> <code>${endpoint}</code></p><p><strong>Tools:</strong> <code>recommend_businesses</code>, <code>find_businesses</code>, <code>get_business</code>, <code>create_proposal</code></p><p><strong>Prompt command:</strong> <code>find_best_clients</code> · <a href="/nearby-skill.md">Download SKILL.md</a></p><pre>${config}</pre><p><a href="/connect">Full setup guide for every client →</a> · <a href="/account">Optional token for research &amp; demos →</a></p></div></main></body></html>`;
 }
 
 export async function OPTIONS() {

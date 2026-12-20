@@ -1,15 +1,15 @@
 export const EDITIONS = [
-  { id: 'world', name: 'Normal', code: 'EN', lang: 'en', locale: 'en-GB', place: 'English · Worldwide', zone: 'UTC', swatch: ['#244657','#699390','#d39473'], titles: ['The quiet sea', 'Last light', 'Moonrise'] },
-  { id: 'uk', name: 'English (UK)', code: 'UK', lang: 'en-GB', locale: 'en-GB', place: 'England · United Kingdom', zone: 'Europe/London', swatch: ['#164f40','#8d5940','#a5af96'], titles: ['White cliffs', 'Channel sunset', 'Coastal watch'] },
+  { id: 'world', name: 'Normal', code: 'EN', lang: 'en', locale: 'en-GB', place: 'English · Worldwide', zone: 'UTC', swatch: ['#244657','#699390','#d39473'], titles: ['Coastal harbor dawn', 'Golden viaduct', 'Moonlit bay'] },
+  { id: 'uk', name: 'English (UK)', code: 'UK', lang: 'en-GB', locale: 'en-GB', place: 'London · United Kingdom', zone: 'Europe/London', swatch: ['#164f40','#8d5940','#a5af96'], titles: ['Tower Bridge & Westminster', 'Thames at sunset', 'London by night'] },
   {
     id: 'ua', name: 'Українська', code: 'UA', lang: 'uk-UA', locale: 'uk-UA', place: 'Україна · Ukraine', zone: 'Europe/Kyiv',
     swatch: ['#164a72','#d8a746','#7b8b69'],
-    titles: ['Карпати на світанку', 'Київ над Дніпром', 'Львів увечері'],
+    titles: ['Київ над Дніпром', 'Золоті бані ввечері', 'Нічний Дніпро'],
     scenes: [
-      { id: 'dawn', title: 'Карпати на світанку', zone: 'Europe/Kyiv' },
-      { id: 'sunset', title: 'Київ над Дніпром', zone: 'Europe/Kyiv' },
-      { id: 'night', title: 'Львів увечері', zone: 'Europe/Kyiv' },
-      { id: 'golden', title: 'Ворохта · гірська залізниця', zone: 'Europe/Kyiv' },
+      { id: 'dawn', title: 'Київ над Дніпром', zone: 'Europe/Kyiv' },
+      { id: 'sunset', title: 'Золоті бані ввечері', zone: 'Europe/Kyiv' },
+      { id: 'night', title: 'Нічний Дніпро', zone: 'Europe/Kyiv' },
+      { id: 'golden', title: 'Світанок над Лаврою', zone: 'Europe/Kyiv' },
     ],
   },
   { id: 'fr', name: 'Français', code: 'FR', lang: 'fr-FR', locale: 'fr-FR', place: 'France · Paris', zone: 'Europe/Paris', swatch: ['#34455d','#b58376','#dec5ac'], titles: ['Paris, la Seine', 'Soir sur la tour Eiffel', 'Paris au clair de lune'] },

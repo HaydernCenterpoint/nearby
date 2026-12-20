@@ -5,6 +5,8 @@ type Row = [fr: string, es: string, vn: string, hindi: string, thai: string];
 
 const labels: Record<string, Row> = {
   "Explore": ["Explorer","Explorar","Khám phá","खोजें","สำรวจ"],
+  "AI plugin": ["Plugin IA","Plugin IA","Plugin AI","AI प्लगइन","ปลั๊กอิน AI"],
+  "Install AI plugin": ["Installer le plugin IA","Instalar plugin IA","Cài plugin AI","AI प्लगइन जोड़ें","ติดตั้งปลั๊กอิน AI"],
   "How it works": ["Comment ça marche","Cómo funciona","Cách sử dụng","कैसे काम करता है","วิธีใช้งาน"],
   "Sign in": ["Connexion","Iniciar sesión","Đăng nhập","साइन इन","เข้าสู่ระบบ"],
   "Your account": ["Votre compte","Tu cuenta","Tài khoản","आपका खाता","บัญชีของคุณ"],

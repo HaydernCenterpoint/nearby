@@ -129,7 +129,7 @@ const copy: Record<Edition, LandingCopy> = {
     tagline: "Web design · Client discovery",
     titleA: "Help a local business",
     titleB: "take the next step.",
-    lede: "Find a business anywhere, use AI to generate a tailored website demo, and send the owner a thoughtful way to start a conversation.",
+    lede: "Search small businesses right around you with no login, or install the Nearby plugin so your AI agent ranks the best local leads and drafts outreach.",
     stepsTitle: "From local discovery to a real conversation",
     stepsLede: "Find a business worth helping, generate a tailored demo with OpenAI, then make it easy for the owner to say yes to a chat.",
     steps: [
@@ -179,7 +179,7 @@ const copy: Record<Edition, LandingCopy> = {
     tagline: "UK edition · Web design client finder",
     titleA: "Help a local business",
     titleB: "stand out online.",
-    lede: "Find a business from Soho to Brighton, generate a tailored website demo with OpenAI, and send the owner a friendly idea they can see.",
+    lede: "Discover independent shops from Soho to Brighton with no login, or install the Nearby plugin so your AI agent picks the strongest local leads.",
     stepsTitle: "A proper start, in three steps",
     stepsLede: "Spot a local business, make a demo that fits it, and write a note the owner will actually read.",
     steps: [
@@ -204,7 +204,7 @@ const copy: Record<Edition, LandingCopy> = {
     tagline: "US edition · Web design client finder",
     titleA: "Help a local business",
     titleB: "level up online.",
-    lede: "From Brooklyn slice shops to LA studios, find a local business, generate a tailored demo with OpenAI, and send the owner something they can actually see.",
+    lede: "Explore independent businesses around your block with no login, or install the Nearby plugin so your AI agent finds and ranks the best leads.",
     stepsTitle: "Three steps. Zero guesswork.",
     stepsLede: "Find a local business, make a homepage concept that fits, and give the owner an easy next step.",
     steps: [
@@ -229,7 +229,7 @@ const copy: Record<Edition, LandingCopy> = {
     tagline: "Deutschland-Ausgabe · Webdesign-Kunden finden",
     titleA: "Finde deinen",
     titleB: "nächsten Webauftrag.",
-    lede: "Entdecke lokale Betriebe, lass mit OpenAI einen passenden Website-Entwurf erstellen und schick dem Inhaber eine persönliche Nachricht.",
+    lede: "Entdecke lokale Betriebe ganz ohne Login oder installiere das Nearby-Plugin, damit dein KI-Agent die besten Kontakte in deiner Nähe vorschlägt.",
     stepsTitle: "Vom Kartenpunkt zum Angebot",
     stepsLede: "Drei Schritte von der ersten Idee bis zur Nachricht, die ein Inhaber wirklich lesen möchte.",
     steps: [
@@ -300,7 +300,7 @@ export function Landing({ children }: { children: ReactNode }) {
           <p className="atlas-lede">{c.lede}</p>
           <div className="atlas-links">
             {action}
-            <Link href="/sign-in" className="atlas-secondary">{t("Create an account", "Konto erstellen")}</Link>
+            <Link href="/connect" className="atlas-secondary">{t("Install AI plugin", "KI-Plugin installieren")}</Link>
           </div>
         </div>
         <AtlasScene />

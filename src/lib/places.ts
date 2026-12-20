@@ -64,6 +64,39 @@ export function compareLocalPlaces(a: Place, b: Place, center: Position) {
   return chainOrder || distanceMeters(a, center) - distanceMeters(b, center);
 }
 
+export type BusinessRecommendation = {
+  rank: number;
+  score: number;
+  distanceMeters: number;
+  reasons: string[];
+  nextAction: string;
+  business: Place;
+};
+
+export function recommendPlaces(places: Place[], center: Position, limit = 5): BusinessRecommendation[] {
+  const capped = Math.min(15, Math.max(1, Math.floor(Number.isFinite(limit) ? limit : 5)));
+  return places
+    .map((business) => {
+      const distance = distanceMeters(center, business);
+      const reasons: string[] = [];
+      let score = 0;
+      if (!business.website) { score += 4; reasons.push("No website listed"); }
+      if (!business.chainTagged) { score += 3; reasons.push("Independent local business"); }
+      if (business.email) { score += 2; reasons.push("Direct email listed"); }
+      if (business.phone) { score += 1; reasons.push("Phone number listed"); }
+      if (business.socials && business.socials.length > 0) { score += 1; reasons.push("Social profile listed"); }
+      if (business.hours.length > 0) { score += 1; reasons.push("Hours listed"); }
+      if (distance <= 1000) { score += 1; reasons.push("Within 1 km"); }
+      const nextAction = !business.website
+        ? (business.email ? "Confirm they have no site, then pitch a simple one-page site by email." : "Confirm they have no site, then call or message to offer a simple preview.")
+        : "Review the existing website on mobile and suggest one specific customer improvement.";
+      return { score, distanceMeters: distance, reasons, nextAction, business };
+    })
+    .sort((a, b) => (b.score - a.score) || (a.distanceMeters - b.distanceMeters))
+    .slice(0, capped)
+    .map((item, idx) => ({ rank: idx + 1, ...item }));
+}
+
 const germanNames: Record<string, string> = {
   Cafe: "Café", Sewing: "Schneiderei", Bakery: "Bäckerei", Beauty: "Kosmetikstudio",
   Books: "Buchhandlung", Gift: "Geschenkeladen", Convenience: "Minimarkt", Clothes: "Modegeschäft",

@@ -46,7 +46,7 @@ with sync_playwright() as p:
         assert page.locator("html").get_attribute("data-edition") == slug
         assert page.locator("html").get_attribute("lang") == language
         assert page.locator(".passport-art").count() == len(editions)
-        assert page.locator(".vivid-stage img").count() == 0
+        assert page.locator(".backdrop img.scene-plate").evaluate("el => el.complete && el.naturalWidth > 0")
         page.wait_for_timeout(1200)
         page.screenshot(path=str(out / f"hero-{slug}.png"))
     page.locator(".edition-trigger").click()

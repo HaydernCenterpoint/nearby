@@ -1,9 +1,9 @@
 import daNang from "./da-nang.json";
 import { DEMO_LANGUAGES, isDemoLanguage } from "./demo-copy";
 import { generateBusinessDemo } from "./demo-store";
-import { openPlace } from "./open-places";
+import { findArea, isPosition, nearbyBusinesses, openPlace } from "./open-places";
 import { normalizePlace } from "./place-input";
-import { businessType, compareLocalPlaces, DEFAULT_CENTER, type Place, type PlaceCategory } from "./places";
+import { businessType, compareLocalPlaces, DEFAULT_CENTER, recommendPlaces, searchRadius, type Place, type PlaceCategory } from "./places";
 import { initialDraft, ownerMessage, projectBrief } from "./proposal";
 import { consumeRateLimit } from "./rate-limit";
 import { isSafePublicUrl, researchBusiness } from "./research";
@@ -27,6 +27,21 @@ function attributedValues(raw: unknown): string[] {
 }
 
 export const AGENT_TOOLS = [
+  {
+    name: "recommend_businesses",
+    description: "Rank the best small, independent local businesses around an area or coordinates to contact first. Scores missing websites, independence, reachable contact details, listed hours, and distance.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        area: { type: "string", description: "City or neighborhood name." },
+        lat: { type: "number", description: "Optional latitude near the user." },
+        lng: { type: "number", description: "Optional longitude near the user." },
+        radius: { type: "integer", description: "Search radius in meters (1000, 3000, 5000, or 10000). Default 3000." },
+        category: { type: "string", enum: ["all", "coffee", "food", "bakery", "beauty"], description: "Optional business type filter." },
+        limit: { type: "integer", minimum: 1, maximum: 15, description: "Maximum picks, default 5." },
+      },
+    },
+  },
   {
     name: "search_businesses",
     description: "Search nearby businesses by name, category, address or website status. Returns public business details for review.",
@@ -157,6 +172,28 @@ async function search(args: Record<string, unknown>) {
 }
 
 async function callTool(name: string, args: Record<string, unknown>, userId: string): Promise<ToolResult> {
+  if (name === "recommend_businesses") {
+    const area = typeof args.area === "string" ? args.area.trim().slice(0, 100) : "";
+    const center = isPosition(args) ? { lat: args.lat, lng: args.lng } : null;
+    const rawLimit = typeof args.limit === "number" ? args.limit : 5;
+    const limit = Math.min(15, Math.max(1, Math.floor(Number.isFinite(rawLimit) ? rawLimit : 5)));
+    const category = typeof args.category === "string" ? args.category : "all";
+    const byCategory = (items: Place[]) => category === "all" ? items : items.filter((p) => businessType(p.category) === (category as PlaceCategory));
+    if (center || area) {
+      try {
+        const origin = center ?? await findArea(area);
+        if (!origin) return jsonTool({ error: `Could not find "${area}". Try adding a city or country.` }, true);
+        const radius = searchRadius(args.radius, 3000);
+        const result = await nearbyBusinesses(origin, args.category, "", radius);
+        const matched = byCategory(result.places);
+        return jsonTool({ source: "openstreetmap", center: origin, radius, notice: result.notice, count: matched.length, recommendations: recommendPlaces(matched, origin, limit) });
+      } catch {
+        return jsonTool({ error: "OpenStreetMap search is busy. Try again in a moment." }, true);
+      }
+    }
+    const all = byCategory(await allBusinesses());
+    return jsonTool({ source: "nearby-directory", count: all.length, recommendations: recommendPlaces(all, DEFAULT_CENTER, limit) });
+  }
   if (name === "search_businesses") return jsonTool(await search(args));
   if (name === "get_business") {
     const id = typeof args.id === "string" ? args.id : "";
@@ -293,7 +330,7 @@ async function handleOne(request: RpcRequest, userId: string): Promise<{ respons
       protocolVersion: typeof params.protocolVersion === "string" ? params.protocolVersion : "2025-06-18",
       capabilities: { tools: {} },
       serverInfo: { name: "nearby", version: "1.0.0" },
-      instructions: "Recommended workflow: search_businesses, research_business, create_proposal, generate_demo, then draft_outreach. Use submit_business to add a missing listing. Verify observations before contacting an owner; Nearby never sends messages automatically.",
+      instructions: "Recommended workflow: recommend_businesses (or search_businesses), research_business, create_proposal, generate_demo, then draft_outreach. Use submit_business to add a missing listing. Verify observations before contacting an owner; Nearby never sends messages automatically.",
     });
   }
   if (request.method === "notifications/initialized" || request.method === "notifications/cancelled") return { notification: true };

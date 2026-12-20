@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { compareLocalPlaces, placeResultToPlace } from "../src/lib/places";
+import { compareLocalPlaces, placeResultToPlace, recommendPlaces } from "../src/lib/places";
 import { openPlace } from "../src/lib/open-places";
 import { initialDraft, ownerMessage, projectBrief } from "../src/lib/proposal";
 import { POST } from "../src/app/api/places/search/route";
@@ -61,6 +61,14 @@ async function main() {
   const chain = openPlace({ ...cafe, tags: { ...cafe.tags, "brand:wikidata": "Q100" } });
   assert.ok(chain);
   assert.ok(compareLocalPlaces({ ...listed, lat: 16.051 }, chain, chain) < 0);
+  const noSiteIndep = openPlace({ ...cafe, id: 26, tags: { name: "Tiny Bakery", shop: "bakery", email: "hi@tiny.example", opening_hours: "Mo-Su 07:00-18:00" } });
+  assert.ok(noSiteIndep);
+  const ranked = recommendPlaces([chain, listed, noSiteIndep], { lat: 16.052, lng: 108.201 }, 3);
+  assert.equal(ranked[0].business.id, noSiteIndep.id);
+  assert.equal(ranked[0].rank, 1);
+  assert.ok(ranked[0].reasons.includes("No website listed"));
+  assert.ok(ranked[0].reasons.includes("Independent local business"));
+  assert.equal(ranked[2].business.id, chain.id);
   assert.equal(listed.website, "https://corner.example/");
   assert.equal(listed.email, "info@corner.example");
   const draft = { ...initialDraft(listed), note: "I couldn't find the hours on mobile." };
