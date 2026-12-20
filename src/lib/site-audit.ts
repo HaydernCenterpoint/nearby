@@ -4,7 +4,6 @@ import { isIP } from "node:net";
 export const AUDIT_MAX_BYTES = 512 * 1024;
 export const AUDIT_TIMEOUT_MS = 10_000;
 const MAX_REDIRECTS = 3;
-const runtimeFetch = globalThis.fetch;
 
 export type AuditFinding = {
   id: "https" | "viewport" | "metadata" | "phone" | "hours" | "services";
@@ -181,10 +180,10 @@ export async function fetchNodePinned(url: URL, addresses: Address[], init: Requ
   }
 }
 
-function pinNodeFetch(options: AuditOptions, fetchImpl: typeof fetch) {
+function pinNodeFetch(options: AuditOptions) {
   const cloudflare = typeof (globalThis as { WebSocketPair?: unknown }).WebSocketPair !== "undefined"
     || globalThis.navigator?.userAgent === "Cloudflare-Workers";
-  return !options.fetchImpl && fetchImpl === runtimeFetch && !cloudflare && typeof process !== "undefined" && Boolean(process.versions?.node);
+  return !options.fetchImpl && !cloudflare && typeof process !== "undefined" && Boolean(process.versions?.node);
 }
 
 function attributes(tag: string) {
@@ -345,7 +344,7 @@ export async function auditSite(value: string, options: AuditOptions = {}): Prom
       };
       try {
         try {
-          if (pinNodeFetch(options, fetchImpl)) {
+          if (pinNodeFetch(options)) {
             const pinned = await fetchNodePinned(url, addresses, init);
             response = pinned.response;
             close = pinned.close;
