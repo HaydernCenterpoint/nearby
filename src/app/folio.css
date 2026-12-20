@@ -175,28 +175,6 @@ html[data-edition="th"] { --accent: #66562d; --paper: #f6f2e6; }
   box-shadow: 0 0 18px 4px rgba(248, 180, 74, 0.55);
   animation: float-up 14s ease-in-out infinite alternate;
 }
-.sketch-stroke {
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  opacity: 0;
-  animation: sketch-line 14s ease-in-out infinite;
-}
-.sketch-hand {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: clamp(140px, 16vw, 236px);
-  pointer-events: none;
-  transform-origin: 2.5% 97%;
-  z-index: 3;
-  filter: drop-shadow(0 10px 18px rgba(20, 28, 24, 0.16));
-  animation: hand-sketch 14s cubic-bezier(0.42, 0, 0.28, 1) infinite;
-}
-.sketch-hand img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
 .panorama .backdrop .country-scene {
   background: none;
   height: 100%;
@@ -288,24 +266,6 @@ html[data-edition] .vivid-stage :is(.step-card, .pitch-copy) h3 { text-transform
   from { transform: scale(1.0) translate3d(0, 0, 0); }
   to { transform: scale(1.045) translate3d(-1.4%, -0.8%, 0); }
 }
-@keyframes hand-sketch {
-  0%   { opacity: 0; transform: translate3d(32vw, 14vh, 0) rotate(-4deg); }
-  8%   { opacity: 0.96; transform: translate3d(37vw, 22vh, 0) rotate(2deg); }
-  24%  { opacity: 0.96; transform: translate3d(49vw, 13vh, 0) rotate(-3deg); }
-  40%  { opacity: 0.96; transform: translate3d(41vw, 29vh, 0) rotate(3deg); }
-  56%  { opacity: 0.96; transform: translate3d(54vw, 18vh, 0) rotate(-2deg); }
-  72%  { opacity: 0.92; transform: translate3d(47vw, 31vh, 0) rotate(1deg); }
-  88%  { opacity: 0.5; transform: translate3d(57vw, 36vh, 0) rotate(6deg); }
-  100% { opacity: 0; transform: translate3d(60vw, 40vh, 0) rotate(8deg); }
-}
-@keyframes sketch-line {
-  0%   { opacity: 0; stroke-dashoffset: 100; }
-  12%  { opacity: 0.85; stroke-dashoffset: 72; }
-  52%  { opacity: 0.8; stroke-dashoffset: 14; }
-  72%  { opacity: 0.55; stroke-dashoffset: 0; }
-  92%  { opacity: 0; stroke-dashoffset: 0; }
-  100% { opacity: 0; stroke-dashoffset: 100; }
-}
 @keyframes wash { from { opacity: .58; } }
 @keyframes sail { from { transform: translate(-46px, 2px) rotate(-1deg); } to { transform: translate(42px,-3px) rotate(2deg); } }
 @keyframes breeze { from { transform: translate(-42px,8px); } to { transform: translate(80px,-16px); } }
@@ -337,7 +297,6 @@ html[data-edition] .vivid-stage :is(.step-card, .pitch-copy) h3 { text-transform
     -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 100%);
     height: min(82vw, 390px);
   }
-  .sketch-hand { display: none; }
   .panorama .reel-bar { flex-wrap: nowrap; gap: 8px; padding: 12px 20px; height: 82px; }
   .reel-bar .reel-now, .reel-bar .reel-controls { flex: 0 1 auto; }
   .reel-bar .place-credit { display: flex; gap: 2px; }
@@ -351,5 +310,4 @@ html[data-edition] .vivid-stage :is(.step-card, .pitch-copy) h3 { text-transform
 }
 @media (prefers-reduced-motion: reduce) {
   .panorama *, ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
-  .sketch-hand, .sketch-stroke { display: none; }
 }

@@ -47,22 +47,6 @@ export function SceneArtwork({ edition, scene, className = "", live = false }: A
               <path d="M360 120q42-18 86-6 30-26 74-10 38-8 66 16H360z" />
               <path d="M620 82q38-16 74-4 28-20 62-6 32-6 58 14H620z" />
             </g>
-            {!night && (
-              <g className="flock" fill="none" stroke="#2c3533" strokeWidth="1.9" strokeLinecap="round" opacity="0.62">
-                {[[480, 148, 0.9], [512, 132, 0.72], [542, 152, 0.65], [448, 166, 0.56]].map(([x, y, s]) => (
-                  <path key={x} className="wings" transform={`translate(${x} ${y}) scale(${s})`} d="M-12 2q6-8 12-1 6-7 12-1" />
-                ))}
-              </g>
-            )}
-            <path
-              className="sketch-stroke"
-              d="M350 420 Q470 290 590 340 T830 230"
-              fill="none"
-              stroke="rgba(218, 168, 92, 0.55)"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              pathLength="100"
-            />
           </svg>
           {night && (
             <span className="scene-stars-layer">
@@ -78,9 +62,6 @@ export function SceneArtwork({ edition, scene, className = "", live = false }: A
               ))}
             </span>
           )}
-          <span className="sketch-hand">
-            <img src="/scenes/drawing-hand.webp" alt="" decoding="async" />
-          </span>
         </>
       )}
     </div>
