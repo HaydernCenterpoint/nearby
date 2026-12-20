@@ -71,7 +71,7 @@ Submissions are validated on the client and server. The server rejects invalid c
 
 The main loop is on the home page and map. Choose **Find a business**, open a listing, add an observation, and choose **Generate a website demo**. The server sends the verified listing facts and observation to OpenAI with a strict structured-output prompt. The result is saved to SQLite locally or Cloudflare D1 in production and opens at `/demo/[id]` as a public, clearly marked speculative concept.
 
-The demo is rendered from plain structured fields, so it can never inject generated HTML or scripts. The prompt forbids inventing prices, awards, years in business, staff, testimonials, or menu items. The same result includes an owner email subject and body. **Open email app** opens a `mailto:` draft with the public demo link; the user sends it from their own email client.
+The demo is rendered from plain structured fields, so it can never inject generated HTML or scripts. The prompt forbids inventing prices, awards, years in business, staff, testimonials, or menu items, and passes the business facts and user observation as JSON separate from the system instructions. Generating a demo requires signing in (`POST /api/demos` returns `401` when signed out), while `/demo/[id]` stays publicly viewable so owners can open shared links. Generation attempts are tracked per user in SQLite or D1 with default limits of 3 per minute and 10 per 24 hours (override with `DEMO_RATE_LIMIT_PER_MINUTE` and `DEMO_DAILY_LIMIT`). The same result includes an owner email subject and body. **Open email app** opens a `mailto:` draft with the public demo link; the user sends it from their own email client.
 
 Set the server-side OpenAI key before generating demos:
 

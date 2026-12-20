@@ -24,6 +24,7 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
   const [demo, setDemo] = useState<{ id: string; emailSubject: string; emailBody: string } | null>(null);
   const [generating, setGenerating] = useState(false);
   const [demoError, setDemoError] = useState("");
+  const [demoNeedsSignIn, setDemoNeedsSignIn] = useState(false);
   const suggested = ownerMessage(place, draft, de);
   const message = draft.message ?? suggested;
   const subject = t(`A website idea for ${place.name}`, `Eine Website-Idee für ${place.name}`);
@@ -57,10 +58,16 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
   async function generateDemo() {
     setGenerating(true);
     setDemoError("");
+    setDemoNeedsSignIn(false);
     try {
       const response = await fetch("/api/demos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...place, note: draft.note }) });
       const data = await response.json();
       if (!response.ok) {
+        if (response.status === 401) {
+          setDemoNeedsSignIn(true);
+          setDemoError(t("Sign in to generate a website demo.", "Melde dich an, um einen Website-Entwurf zu erstellen."));
+          return;
+        }
         setDemoError(data.error || "Couldn’t generate the demo. Try again.");
         return;
       }
@@ -117,7 +124,7 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
             <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-moss hover:bg-mist disabled:opacity-50" disabled={!draft.idea.trim()} onClick={() => window.print()}><Printer size={18} aria-hidden="true" />{t("Print proposal", "Angebot drucken")}</button>
           </div>
           <p className="mt-2 text-xs leading-relaxed text-muted">{t("Paste the brief into chat for a tailored homepage concept.", "Füge das Briefing für einen individuellen Entwurf in den Chat ein.")}</p>
-          {demoError && <p role="alert" className="mt-3 rounded-lg bg-sand px-3 py-2 text-sm">{demoError === "AI demo generation is not configured. Add OPENAI_API_KEY on the server." ? t("AI demo generation isn’t connected on this deployment yet. The server needs an OPENAI_API_KEY.", "Die KI-Demo ist in dieser Bereitstellung noch nicht verbunden. Auf dem Server fehlt ein OPENAI_API_KEY.") : demoError}</p>}
+          {demoError && <p role="alert" className="mt-3 rounded-lg bg-sand px-3 py-2 text-sm">{demoError === "AI demo generation is not configured. Add OPENAI_API_KEY on the server." ? t("AI demo generation isn’t connected on this deployment yet. The server needs an OPENAI_API_KEY.", "Die KI-Demo ist in dieser Bereitstellung noch nicht verbunden. Auf dem Server fehlt ein OPENAI_API_KEY.") : demoError}{demoNeedsSignIn && <> <a href="/sign-in" className="font-semibold text-moss underline underline-offset-4">{t("Sign in", "Anmelden")}</a></>}</p>}
           {demo && <div role="status" className="mt-4 rounded-xl border border-moss/25 bg-sage p-4"><p className="text-sm font-semibold">Your demo is ready.</p><p className="mt-1 text-xs leading-relaxed text-secondary">Open the public preview, then use the email on the right to introduce it to the owner.</p><a href={`/demo/${demo.id}`} target="_blank" rel="noreferrer" className="btn-primary mt-3 min-h-10 px-4 text-sm"><ArrowSquareOut size={18} aria-hidden="true" />Open website demo</a></div>}
         </div>
         <div className="min-w-0 bg-mist p-5 sm:p-6">
