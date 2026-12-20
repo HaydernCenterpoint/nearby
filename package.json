@@ -15,7 +15,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "npm run test:places && npm run test:submissions && npm run test:demos && npm run test:editions && npm run test:agent && npm run test:audit",
+    "test": "npm run test:places && npm run test:submissions && npm run test:demos && npm run test:editions && npm run test:opportunity && npm run test:agent && npm run test:audit",
     "test:places": "tsx scripts/check-places.ts",
     "test:submissions": "tsx scripts/check-submissions.ts",
     "test:demos": "tsx --conditions=react-server scripts/check-demos.ts",
