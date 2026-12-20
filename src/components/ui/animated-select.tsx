@@ -16,7 +16,7 @@ type Props = {
   ariaLabel?: string;
   icon?: ReactNode;
   disabled?: boolean;
-  align?: "left" | "right";
+  align?: "left" | "right" | "end-sm";
   direction?: "down" | "up";
   fullWidth?: boolean;
   className?: string;
@@ -141,7 +141,7 @@ export function AnimatedSelect({
         aria-label={ariaLabel}
         data-open={open}
         aria-hidden={!open}
-        className={`animated-select-menu ${align === "right" ? "right-0" : "left-0"} ${direction === "up" ? "is-up" : "is-down"} ${menuClassName}`}
+        className={`animated-select-menu ${align === "right" ? "right-0" : align === "end-sm" ? "left-0 sm:left-auto sm:right-0" : "left-0"} ${direction === "up" ? "is-up" : "is-down"} ${menuClassName}`}
       >
         {options.map((option, index) => {
           const isSelected = option.value === value;

@@ -260,11 +260,11 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
           <AnimatedSelect
             ariaLabel={t("Website status", "Webstatus")}
             value={website}
-            align="right"
+            align="end-sm"
             className="min-w-0 flex-1 sm:w-auto sm:min-w-[192px] sm:flex-none"
             fullWidth
-            buttonClassName="min-h-10 sm:min-h-9"
-            icon={<Globe size={17} aria-hidden="true" className="text-moss" />}
+            buttonClassName="min-h-10 px-2.5 sm:min-h-9 sm:px-3"
+            icon={<Globe size={17} aria-hidden="true" className="hidden text-moss sm:inline" />}
             options={[
               { value: "any", label: t("Website status", "Webstatus") },
               { value: "listed", label: t("With website", "Mit Website") },
@@ -272,13 +272,13 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
             ]}
             onChange={(next) => { setWebsite(next); setPage(0); }}
           />
-          <button type="button" onClick={locate} disabled={loading} className="btn-quiet min-h-10 shrink-0 bg-white px-2 py-1 text-sm sm:hidden">
-            <CrosshairSimple size={18} aria-hidden="true" className="hidden min-[370px]:inline" />{locating ? t("Locating…", "Suche…") : t("Near me", "In der Nähe")}
+          <button type="button" onClick={locate} disabled={loading} className="btn-quiet min-h-10 shrink-0 bg-white px-2.5 py-1 text-sm sm:hidden">
+            {locating ? t("Locating…", "Suche…") : t("Near me", "In der Nähe")}
           </button>
-          <button type="button" onClick={() => setShowMap(!showMap)} className="btn-quiet min-h-10 shrink-0 bg-white px-2 py-1 text-sm lg:hidden">
-            {showMap ? <><ListBullets size={18} aria-hidden="true" className="hidden min-[370px]:inline" />{t("List", "Liste")}</> : <><MapTrifold size={18} aria-hidden="true" className="hidden min-[370px]:inline" />{t("Map", "Karte")}</>}
+          <button type="button" onClick={() => setShowMap(!showMap)} className="btn-quiet min-h-10 shrink-0 bg-white px-2.5 py-1 text-sm lg:hidden">
+            {showMap ? <><ListBullets size={18} aria-hidden="true" className="hidden sm:inline" />{t("List", "Liste")}</> : <><MapTrifold size={18} aria-hidden="true" className="hidden sm:inline" />{t("Map", "Karte")}</>}
           </button>
-          <Link href="/submit" aria-label={t("Add a business", "Betrieb hinzufügen")} className="btn-quiet min-h-10 shrink-0 bg-white px-2 py-1 text-sm sm:hidden">
+          <Link href="/submit" aria-label={t("Add a business", "Betrieb hinzufügen")} className="btn-quiet min-h-10 shrink-0 bg-white px-2.5 py-1 text-sm sm:hidden">
             <Plus size={18} aria-hidden="true" />
           </Link>
         </div>

@@ -62,7 +62,8 @@ html[data-edition="th"] { --accent: #66562d; --paper: #f6f2e6; }
 }
 .panorama .atlas-header .brand,
 .panorama .atlas-header .desktop-links a:not(.account-link),
-.panorama .atlas-header .edition-trigger {
+.panorama .atlas-header .edition-trigger,
+.panorama .atlas-header button[popovertarget="navigation"] {
   color: var(--color-ink);
   text-shadow: none;
   border: none;
