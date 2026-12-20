@@ -1,15 +1,16 @@
 "use client";
 
 import { useEdition } from "@/components/edition";
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowLeft, ArrowRight, Bread, CaretDown, CaretRight, CircleNotch, Coffee, CrosshairSimple, Plus,
+  ArrowLeft, ArrowRight, Bread, CaretRight, CircleNotch, Coffee, CrosshairSimple, Plus,
   ForkKnife, Globe, GlobeX, ListBullets, MagnifyingGlass, MapPin, MapTrifold, Scissors,
   Star, Storefront, X,
 } from "@phosphor-icons/react";
+import { AnimatedSelect } from "@/components/ui/animated-select";
 import {
   businessType, categoryName, CATEGORIES, compareLocalPlaces, DEFAULT_AREA, DEFAULT_CENTER, distanceMeters, placePhotoUrl, RADII,
   type Place, type PlaceCategory, type PlaceSearchResult, type Position,
@@ -208,7 +209,7 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
 
   return (
     <section aria-label={t("Explore businesses", "Betriebe entdecken")} className="explore-shell mx-auto flex w-full max-w-[1600px] min-h-0 flex-1 flex-col gap-2 px-3 pb-3 md:px-6 md:pb-4">
-      <form onSubmit={submit} className="flex flex-col gap-2 sm:flex-row sm:gap-3">
+      <form onSubmit={submit} style={{ "--enter-i": 0 } as CSSProperties} className="ui-enter flex flex-col gap-2 sm:flex-row sm:gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-1 rounded-xl border hairline bg-white p-1 sm:flex-row sm:items-center">
           <label className="flex min-h-10 min-w-0 flex-1 items-center gap-2 px-3">
             <MagnifyingGlass size={18} aria-hidden="true" className="shrink-0 text-moss" />
@@ -238,7 +239,7 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
           <Plus size={18} aria-hidden="true" />{t("Add a business", "Betrieb hinzufügen")}
         </Link>
       </form>
-      <div className="flex flex-wrap items-center gap-2 sm:justify-between">
+      <div style={{ "--enter-i": 1 } as CSSProperties} className="ui-enter relative z-30 flex flex-wrap items-center gap-2 sm:justify-between">
         <div role="group" aria-label={t("Business categories", "Branchen")} className="flex w-full min-w-0 gap-1 overflow-x-auto sm:w-auto sm:flex-1">
           {CATEGORIES.map(({ label, icon }) => {
             const Icon = icons[icon];
@@ -249,23 +250,28 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
                   setCategory(icon);
                   if (google || result.notice) void find(area.trim() ? undefined : searchCenter, icon);
                 }}
-                className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium text-secondary transition-colors hover:bg-sage focus-visible:-outline-offset-4 aria-pressed:bg-sage aria-pressed:text-forest aria-pressed:inset-ring aria-pressed:inset-ring-ink/10 sm:min-h-9">
-                <Icon size={18} aria-hidden="true" />{t(label, germanCategories[icon])}
+                className="group inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium text-secondary transition-[background-color,color,transform,box-shadow] duration-200 hover:bg-sage hover:text-forest active:scale-[0.97] focus-visible:-outline-offset-4 aria-pressed:bg-sage aria-pressed:text-forest aria-pressed:inset-ring aria-pressed:inset-ring-ink/10 sm:min-h-9">
+                <Icon size={18} aria-hidden="true" className="transition-transform duration-200 group-hover:-translate-y-px group-aria-pressed:scale-110" />{t(label, germanCategories[icon])}
               </button>
             );
           })}
         </div>
         <div className="flex w-full items-center gap-2 sm:w-auto">
-          <label className="relative min-w-0 flex-1">
-            <Globe size={18} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 hidden -translate-y-1/2 min-[400px]:block" />
-            <select aria-label={t("Website status", "Webstatus")} value={website} onChange={(e) => { setWebsite(e.target.value); setPage(0); }}
-              className="min-h-10 w-full cursor-pointer appearance-none rounded-lg sm:min-h-9 border border-ink/15 bg-white pr-7 pl-3 text-sm font-medium hover:border-moss max-[360px]:text-xs min-[400px]:pl-9">
-              <option value="any">{t("Website status", "Webstatus")}</option>
-              <option value="listed">{t("With website", "Mit Website")}</option>
-              <option value="missing">{t("No site listed", "Ohne Eintrag")}</option>
-            </select>
-            <CaretDown size={18} aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2" />
-          </label>
+          <AnimatedSelect
+            ariaLabel={t("Website status", "Webstatus")}
+            value={website}
+            align="right"
+            className="min-w-0 flex-1 sm:w-[168px] sm:flex-none"
+            fullWidth
+            buttonClassName="min-h-10 sm:min-h-9"
+            icon={<Globe size={17} aria-hidden="true" className="text-moss" />}
+            options={[
+              { value: "any", label: t("Website status", "Webstatus") },
+              { value: "listed", label: t("With website", "Mit Website") },
+              { value: "missing", label: t("No site listed", "Ohne Eintrag") },
+            ]}
+            onChange={(next) => { setWebsite(next); setPage(0); }}
+          />
           <button type="button" onClick={locate} disabled={loading} className="btn-quiet min-h-10 shrink-0 bg-white px-2 py-1 text-sm sm:hidden">
             <CrosshairSimple size={18} aria-hidden="true" className="hidden min-[370px]:inline" />{locating ? t("Locating…", "Suche…") : t("Near me", "In der Nähe")}
           </button>
@@ -278,13 +284,13 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
         </div>
       </div>
       {notice && (
-        <div role="alert" className="flex items-center justify-between gap-2 rounded-xl bg-sand px-4 py-2 text-sm">
+        <div role="alert" className="notice-reveal flex items-center justify-between gap-2 rounded-xl bg-sand px-4 py-2 text-sm">
           <span>{notice}{result.places.length > 0 && (sample ? t(" Showing the Đà Nẵng sample.", " Beispiel aus Đà Nẵng.") : t(" Showing previous results.", " Vorherige Ergebnisse werden angezeigt."))}</span>
           <button type="button" className="grid size-9 shrink-0 place-items-center" aria-label={t("Dismiss message", "Hinweis schließen")} onClick={() => setNotice("")}><X size={18} /></button>
         </div>
       )}
       {!loading && !notice && !google && result.notice && <p role="status" className="px-2 text-sm text-secondary">{t(result.notice, "Eingeschränkte Ergebnisse. Wähle eine andere Branche oder suche erneut.")}</p>}
-      <div className="grid min-h-[312px] flex-1 grid-cols-[minmax(0,1fr)] overflow-hidden rounded-2xl border hairline bg-white lg:grid-cols-[minmax(370px,32%)_1fr]">
+      <div style={{ "--enter-i": 2 } as CSSProperties} className="ui-enter grid min-h-[312px] flex-1 grid-cols-[minmax(0,1fr)] overflow-hidden rounded-2xl border hairline bg-white lg:grid-cols-[minmax(370px,32%)_1fr]">
         <div className={`min-h-0 flex-col border-ink/10 lg:flex lg:border-r ${showMap ? "hidden" : "flex"}`}>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 px-4 py-3">
             <h1 aria-live="polite" className="font-display text-xl font-medium">
@@ -292,13 +298,15 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
             </h1>
             <div className="flex items-center gap-3">
               {!google && <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="text-xs text-muted hover:underline">{sample ? t("Sample · Dec 2026", "Beispiel · Dez. 2026") : `${radius / 1000} km`} · © OSM</a>}
-              <label className="relative">
-                <select aria-label={t("Search radius", "Suchradius")} value={radius} disabled={loading} onChange={(e) => chooseRadius(Number(e.target.value))}
-                  className="min-h-9 cursor-pointer appearance-none rounded-lg border border-ink/15 bg-white pr-7 pl-3 text-sm font-medium hover:border-moss">
-                  {RADII.map((meters) => <option key={meters} value={meters}>{meters / 1000} km</option>)}
-                </select>
-                <CaretDown size={18} aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2" />
-              </label>
+              <AnimatedSelect
+                ariaLabel={t("Search radius", "Suchradius")}
+                value={String(radius)}
+                disabled={loading}
+                align="right"
+                buttonClassName="min-h-9 px-3 text-sm"
+                options={RADII.map((meters) => ({ value: String(meters), label: `${meters / 1000} km` }))}
+                onChange={(next) => chooseRadius(Number(next))}
+              />
             </div>
           </div>
           {loading ? (
@@ -310,12 +318,12 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
                   const photo = place.photoName && mapsApiKey ? placePhotoUrl(place.photoName, mapsApiKey) : null;
                   const meters = result.center ? distanceMeters(result.center, place) : null;
                   return (
-                    <li key={place.id}>
+                    <li key={place.id} className="list-row-enter" style={{ "--row-i": index } as CSSProperties}>
                       <button type="button" onClick={() => setSelectedId(place.id)} aria-haspopup="dialog"
                         onMouseEnter={() => setHighlighted(place.id)} onMouseLeave={() => setHighlighted(null)}
                         onFocus={() => setHighlighted(place.id)} onBlur={() => setHighlighted(null)}
-                        className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-mist focus-visible:bg-sage focus-visible:-outline-offset-4">
-                        <span className={`grid size-8 shrink-0 place-items-center self-start rounded-full text-sm font-medium ${place.website ? "bg-forest text-white" : "bg-missing text-ink"}`}>
+                        className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-[background-color,transform] duration-200 hover:bg-mist active:scale-[0.995] focus-visible:bg-sage focus-visible:-outline-offset-4">
+                        <span className={`grid size-8 shrink-0 place-items-center self-start rounded-full text-sm font-medium transition-transform duration-200 group-hover:scale-110 ${place.website ? "bg-forest text-white" : "bg-missing text-ink"}`}>
                           {index + 1}
                         </span>
                         <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -342,7 +350,7 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
                           </span>
                         </span>
                         {photo && <Image src={photo} alt="" width={44} height={44} unoptimized className="size-11 rounded-lg object-cover" />}
-                        <CaretRight size={18} className="shrink-0 text-muted group-hover:text-moss" aria-hidden="true" />
+                        <CaretRight size={18} className="shrink-0 text-muted transition-[color,transform] duration-200 group-hover:translate-x-1 group-hover:text-moss" aria-hidden="true" />
                       </button>
                     </li>
                   );

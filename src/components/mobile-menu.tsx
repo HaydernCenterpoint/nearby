@@ -16,7 +16,7 @@ export function MobileMenu({ exploring, children }: { exploring: boolean; childr
         onClick={(event) => {
           if (event.target instanceof Element && event.target.closest("a")) event.currentTarget.hidePopover();
         }}
-        className={`fixed right-4 left-auto m-0 rounded-xl border hairline bg-white px-5 py-2 text-ink shadow-md sm:hidden ${exploring ? "top-14" : "top-16"}`}
+        className={`mobile-menu-panel fixed right-4 left-auto m-0 rounded-xl border hairline bg-white px-5 py-2 text-ink shadow-md sm:hidden ${exploring ? "top-14" : "top-16"}`}
       >
         {children}
       </div>

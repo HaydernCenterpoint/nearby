@@ -2,6 +2,7 @@ import { useEdition } from "@/components/edition";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowSquareOut, CircleNotch, ClipboardText, Copy, EnvelopeSimple, Globe, MagnifyingGlass, MapPin, Phone, Printer, Sparkle, X } from "@phosphor-icons/react";
+import { AnimatedSelect } from "@/components/ui/animated-select";
 import { initialDraft, ownerMessage, projectBrief, type Draft } from "@/lib/proposal";
 import { DEMO_LANGUAGE_NAMES, DEMO_LANGUAGES, editionLanguage, type DemoLanguage } from "@/lib/demo-copy";
 import { categoryName, type Place } from "@/lib/places";
@@ -152,7 +153,7 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
               <p role="alert" className="mt-1 text-xs text-red-700">{researchError}</p>
             ) : null}
             {research && (
-              <div className="mt-2 w-full rounded-xl bg-mist p-3 text-xs leading-relaxed text-secondary">
+              <div className="panel-reveal mt-2 w-full rounded-xl bg-mist p-3 text-xs leading-relaxed text-secondary">
                 <p className="font-semibold text-ink">{t("Recommended channel:", "Empfohlener Kanal:")} <span className="capitalize">{research.recommendedChannel.replace("_", " ")}</span></p>
                 {research.summary && <p className="mt-1">{research.summary}</p>}
                 {research.emails.length > 0 && <p className="mt-1.5 wrap-anywhere"><strong className="text-ink">Email:</strong> {research.emails.map((item) => item.value).join(", ")}</p>}
@@ -191,17 +192,23 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
             <button type="button" className="btn-quiet min-h-11 px-4 text-sm" onClick={() => copy(projectBrief(place, draft, de), "Brief")}><ClipboardText size={18} aria-hidden="true" />{t("Copy brief", "Briefing kopieren")}</button>
             <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-moss hover:bg-mist disabled:opacity-50" disabled={!draft.idea.trim()} onClick={() => window.print()}><Printer size={18} aria-hidden="true" />{t("Print proposal", "Angebot drucken")}</button>
           </div>
-          <label className="mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold">{t("Demo language", "Sprache des Entwurfs")}
-            <select value={language} disabled={generating || Boolean(demo)} onChange={(e) => setLanguage(e.target.value as DemoLanguage)}
-              className="min-h-10 rounded-lg border border-ink/20 bg-white px-3 text-sm font-normal text-ink focus:border-moss focus:outline-none disabled:opacity-60">
-              {DEMO_LANGUAGES.map((code) => <option key={code} value={code}>{DEMO_LANGUAGE_NAMES[code]}</option>)}
-            </select>
-          </label>
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold">
+            <span>{t("Demo language", "Sprache des Entwurfs")}</span>
+            <AnimatedSelect
+              ariaLabel={t("Demo language", "Sprache des Entwurfs")}
+              value={language}
+              direction="up"
+              disabled={generating || Boolean(demo)}
+              buttonClassName="min-h-10 font-normal"
+              options={DEMO_LANGUAGES.map((code) => ({ value: code, label: DEMO_LANGUAGE_NAMES[code] }))}
+              onChange={(next) => setLanguage(next as DemoLanguage)}
+            />
+          </div>
           <p className="mt-2 text-xs leading-relaxed text-muted">{t("Paste the brief into chat for a tailored homepage concept.", "Füge das Briefing für einen individuellen Entwurf in den Chat ein.")}</p>
           {signInRequired
             ? <p role="alert" className="mt-3 rounded-lg bg-sand px-3 py-2 text-sm">{t("Sign in to generate a website demo.", "Melde dich an, um einen Website-Entwurf zu erstellen.")} <Link href="/sign-in?next=/map" className="font-semibold text-moss underline underline-offset-4">{t("Sign in", "Anmelden")}</Link></p>
             : demoError && <p role="alert" className="mt-3 rounded-lg bg-sand px-3 py-2 text-sm">{demoError === "AI demo generation is not configured. Add OPENAI_API_KEY on the server." ? t("AI demo generation isn’t connected on this deployment yet. The server needs an OPENAI_API_KEY.", "Die KI-Demo ist in dieser Bereitstellung noch nicht verbunden. Auf dem Server fehlt ein OPENAI_API_KEY.") : demoError}</p>}
-          {demo && <div role="status" className="mt-4 rounded-xl border border-moss/25 bg-sage p-4"><p className="text-sm font-semibold">Your demo is ready.</p><p className="mt-1 text-xs leading-relaxed text-secondary">Open the public preview, then use the email on the right to introduce it to the owner.</p><a href={`/demo/${demo.id}`} target="_blank" rel="noreferrer" className="btn-primary mt-3 min-h-10 px-4 text-sm"><ArrowSquareOut size={18} aria-hidden="true" />Open website demo</a></div>}
+          {demo && <div role="status" className="panel-reveal mt-4 rounded-xl border border-moss/25 bg-sage p-4"><p className="text-sm font-semibold">Your demo is ready.</p><p className="mt-1 text-xs leading-relaxed text-secondary">Open the public preview, then use the email on the right to introduce it to the owner.</p><a href={`/demo/${demo.id}`} target="_blank" rel="noreferrer" className="btn-primary mt-3 min-h-10 px-4 text-sm"><ArrowSquareOut size={18} aria-hidden="true" />Open website demo</a></div>}
         </div>
         <div className="min-w-0 bg-mist p-5 sm:p-6">
           <label htmlFor="message" className="font-display text-xl font-semibold tracking-tight">{t("Message to the owner", "Nachricht an den Inhaber")}</label>
@@ -217,7 +224,7 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
           <p className="mt-3 text-xs leading-relaxed text-muted">{!recipientEmail && t("Add the recipient in your email app. ", "Füge den Empfänger in deiner E-Mail-App hinzu. ")}{t("Drafts last until you leave this map.", "Entwürfe bleiben erhalten, bis du die Karte verlässt.")}</p>
         </div>
       </div>
-      <div role="status" className="sticky bottom-0 bg-forest px-5 py-3 text-sm font-medium text-white empty:hidden print:hidden">
+      <div role="status" className="notice-reveal sticky bottom-0 bg-forest px-5 py-3 text-sm font-medium text-white empty:hidden print:hidden">
         {feedback}
         {manualCopy && <textarea readOnly aria-label={t("Text to copy", "Text zum Kopieren")} value={manualCopy} onFocus={(event) => event.target.select()} className={field} />}
       </div>

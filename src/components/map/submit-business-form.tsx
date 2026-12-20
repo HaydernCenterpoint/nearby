@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, CircleNotch, CrosshairSimple } from "@phosphor-icons/react";
+import { AnimatedSelect } from "@/components/ui/animated-select";
 import { CATEGORIES, type Place } from "@/lib/places";
 import { normalizeSubmission } from "@/lib/submissions";
 
@@ -94,12 +95,21 @@ export function SubmitBusinessForm() {
         <label className="text-sm font-semibold">Business name *
           <input required maxLength={120} value={form.name} onChange={(e) => update("name", e.target.value)} className={field} placeholder="e.g. Lan’s Corner Cafe" />
         </label>
-        <label className="text-sm font-semibold">Category *
-          <select required value={form.category} onChange={(e) => update("category", e.target.value)} className={field}>
-            {CATEGORIES.filter((item) => item.icon !== "all").map((item) => <option key={item.icon} value={item.label}>{item.label}</option>)}
-            <option value="Local business">Other local business</option>
-          </select>
-        </label>
+        <div className="text-sm font-semibold">
+          <span>Category *</span>
+          <AnimatedSelect
+            ariaLabel="Category"
+            value={form.category}
+            fullWidth
+            className="mt-1.5"
+            buttonClassName="min-h-11 rounded-lg border-ink/20 px-3 text-base font-normal sm:text-sm"
+            options={[
+              ...CATEGORIES.filter((item) => item.icon !== "all").map((item) => ({ value: item.label, label: item.label })),
+              { value: "Local business", label: "Other local business" },
+            ]}
+            onChange={(next) => update("category", next)}
+          />
+        </div>
         <label className="text-sm font-semibold md:col-span-2">Address
           <input maxLength={220} value={form.address} onChange={(e) => update("address", e.target.value)} className={field} placeholder="Street, neighborhood, city" />
         </label>

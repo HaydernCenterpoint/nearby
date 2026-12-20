@@ -144,11 +144,12 @@ export function EditionPicker() {
       {open && (
         <div id="edition-menu" className="edition-menu" role="group" aria-label={t("Choose your edition", "Wähle deine Ausgabe")}>
           <p className="edition-menu-title">{t("Choose your edition", "Wähle deine Ausgabe")}</p>
-          {EDITIONS.map((item) => (
+          {EDITIONS.map((item, idx) => (
             <button
               key={item.id}
               type="button"
               className="edition-option"
+              style={{ "--opt-i": idx } as React.CSSProperties}
               aria-pressed={item.id === edition}
               onClick={() => {
                 setEdition(item.id);

@@ -90,10 +90,12 @@ with sync_playwright() as p:
     assert page.locator(".leaflet-marker-icon").count() >= 20
     page.screenshot(path=str(out / "map-desktop.png"), full_page=True)
 
-    page.get_by_label("Website status").select_option("missing")
+    page.get_by_role("button", name="Website status").click()
+    page.get_by_role("option", name="No site listed").click()
     assert page.locator("ul li").count() > 0
     assert page.get_by_text("Website listed", exact=True).count() == 0
-    page.get_by_label("Website status").select_option("any")
+    page.get_by_role("button", name="Website status").click()
+    page.get_by_role("option", name="Website status").click()
 
     page.locator("ul li button").first.click()
     dialog = page.get_by_role("dialog")

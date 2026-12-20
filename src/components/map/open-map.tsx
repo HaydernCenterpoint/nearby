@@ -85,8 +85,14 @@ export default function OpenMap({ center, places, highlighted, onSelect, onSearc
   useEffect(() => {
     if (!highlighted) return;
     const marker = markers.current.get(highlighted);
-    marker?.setZIndexOffset(1000).openTooltip();
-    return () => { marker?.setZIndexOffset(0).closeTooltip(); };
+    if (!marker) return;
+    const el = marker.getElement();
+    el?.classList.add(styles.pinActive);
+    marker.setZIndexOffset(1000).openTooltip();
+    return () => {
+      el?.classList.remove(styles.pinActive);
+      marker.setZIndexOffset(0).closeTooltip();
+    };
   }, [highlighted, places]);
 
   return (
@@ -94,7 +100,7 @@ export default function OpenMap({ center, places, highlighted, onSelect, onSearc
       <div className={styles.map} ref={container} aria-label={t("Business map", "Karte der Betriebe")} />
       {tileError && <p role="status" className="absolute inset-x-4 bottom-6 z-[1000] rounded-lg bg-white p-3 text-sm">{t("The map couldn’t load. Select a business in the list.", "Karte nicht verfügbar. Wähle einen Betrieb aus der Liste.")}</p>}
       {moved && (
-        <button type="button" className="absolute top-4 left-1/2 z-[1000] inline-flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-lg bg-white px-5 text-sm font-semibold whitespace-nowrap shadow-sm hover:bg-sage" disabled={busy}
+        <button type="button" className="search-area-pop absolute top-4 left-1/2 z-[1000] inline-flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-lg bg-white px-5 text-sm font-semibold whitespace-nowrap shadow-md transition-[background-color,box-shadow,scale] duration-200 hover:bg-sage hover:shadow-lg active:scale-95" disabled={busy}
           onClick={() => {
             const { lat, lng } = map.current!.getCenter();
             onSearch({ lat, lng });
