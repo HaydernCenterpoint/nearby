@@ -261,7 +261,7 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
             ariaLabel={t("Website status", "Webstatus")}
             value={website}
             align="right"
-            className="min-w-0 flex-1 sm:w-[168px] sm:flex-none"
+            className="min-w-0 flex-1 sm:w-auto sm:min-w-[192px] sm:flex-none"
             fullWidth
             buttonClassName="min-h-10 sm:min-h-9"
             icon={<Globe size={17} aria-hidden="true" className="text-moss" />}
