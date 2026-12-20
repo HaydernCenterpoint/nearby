@@ -252,7 +252,7 @@ async function callTool(name: string, args: Record<string, unknown>, userId: str
     const emails = [...new Set([...attributedValues(report?.emails), ...(place.email ? [place.email] : [])])];
     const contactPages = attributedValues(report?.contactPages);
     const phones = [...new Set([...attributedValues(report?.phones), ...(place.phone ? [place.phone] : [])])];
-    const socials = attributedValues(report?.socials);
+    const socials = [...new Set([...attributedValues(report?.socials), ...(place.socials?.map((item) => item.url) ?? [])])];
     const reportedChannel = typeof report?.recommendedChannel === "string" && CHANNELS.has(report.recommendedChannel) ? report.recommendedChannel : null;
     const reportedTarget = typeof report?.recommendedTarget === "string" && report.recommendedTarget.trim() ? report.recommendedTarget.trim().slice(0, 300) : null;
 

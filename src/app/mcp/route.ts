@@ -23,7 +23,7 @@ const PUBLIC_TOOLS = [
         area: { type: "string", description: "City or neighborhood name (e.g. 'Berlin Kreuzberg' or 'Da Nang, Vietnam'). Uses live OpenStreetMap geocoding." },
         lat: { type: "number", description: "Optional latitude if searching by coordinates." },
         lng: { type: "number", description: "Optional longitude if searching by coordinates." },
-        radius: { type: "integer", description: "Search radius in meters (1000, 3000, or 5000). Default 1000." },
+        radius: { type: "integer", description: "Search radius in meters (1000, 3000, 5000, or 10000). Default 1000." },
         query: { type: "string", description: "Filter by business name, category, or address words." },
         category: { type: "string", enum: ["all", "coffee", "food", "bakery", "beauty"], description: "Optional business type filter." },
         website: { type: "string", enum: ["any", "listed", "missing"], description: "Filter by whether a website is listed." },
@@ -176,7 +176,7 @@ async function handleOne(request: RpcRequest): Promise<{ response?: unknown; not
       protocolVersion: typeof params.protocolVersion === "string" ? params.protocolVersion : "2025-06-18",
       capabilities: { tools: {} },
       serverInfo: { name: "nearby", version: "1.0.0" },
-      instructions: "Public read-only Nearby MCP server. Use find_businesses with an area or lat/lng to search live OpenStreetMap listings, then create_proposal to draft a brief and respectful owner outreach message. For website research (emails & social links) and business submissions, connect to /api/mcp with a personal bearer token from /account.",
+      instructions: "Public read-only Nearby MCP server. Use find_businesses with an area or lat/lng to search live OpenStreetMap listings, then create_proposal to draft a brief and respectful owner outreach message. For website research (emails & social links), demo generation, outreach drafting, and business submissions, connect to /api/mcp with a personal bearer token from /account.",
     });
   }
   if (request.method === "notifications/initialized" || request.method === "notifications/cancelled") return { notification: true };

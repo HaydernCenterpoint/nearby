@@ -132,6 +132,15 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
             ) : <span className="inline-flex items-center gap-2 text-[#855413]"><Globe size={18} aria-hidden="true" />{t("No website listed", "Keine Website angegeben")}</span>}
             {place.phone && <a href={`tel:${place.phone.replace(/[^+\d]/g, "")}`}><Phone size={18} aria-hidden="true" />{place.phone}</a>}
             {place.email && <span className="flex items-center gap-2 wrap-anywhere"><EnvelopeSimple size={18} aria-hidden="true" />{place.email}</span>}
+            {place.socials && place.socials.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {place.socials.map((item) => (
+                  <a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer nofollow" className="rounded-md bg-mist px-2 py-0.5 text-xs font-semibold text-moss hover:bg-sage">
+                    {item.platform}
+                  </a>
+                ))}
+              </div>
+            )}
             {place.hours.length > 0 && <details className="w-full text-secondary"><summary className="cursor-pointer py-1">{t("Opening hours", "Öffnungszeiten")}</summary>{place.hours.map((line) => <p key={line} className="mt-1 wrap-anywhere">{line}</p>)}</details>}
             <button type="button" onClick={runResearch} disabled={researching} className="mt-2 inline-flex min-h-9 items-center gap-2 rounded-lg bg-mist px-3 text-xs font-semibold text-moss hover:bg-sage disabled:opacity-60">
               {researching ? <CircleNotch size={16} className="animate-spin" aria-hidden="true" /> : <MagnifyingGlass size={16} aria-hidden="true" />}
@@ -147,6 +156,10 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
                 <p className="font-semibold text-ink">{t("Recommended channel:", "Empfohlener Kanal:")} <span className="capitalize">{research.recommendedChannel.replace("_", " ")}</span></p>
                 {research.summary && <p className="mt-1">{research.summary}</p>}
                 {research.emails.length > 0 && <p className="mt-1.5 wrap-anywhere"><strong className="text-ink">Email:</strong> {research.emails.map((item) => item.value).join(", ")}</p>}
+                {research.phones.length > 0 && <p className="mt-1 wrap-anywhere"><strong className="text-ink">{t("Phone:", "Telefon:")}</strong> {research.phones.map((item) => item.value).join(", ")}</p>}
+                {research.contactPages.length > 0 && (
+                  <p className="mt-1 wrap-anywhere"><strong className="text-ink">{t("Contact page:", "Kontaktseite:")}</strong> <a href={research.contactPages[0].value} target="_blank" rel="noopener noreferrer nofollow" className="font-semibold text-moss underline underline-offset-2">{research.contactPages[0].value}</a></p>
+                )}
                 {research.socials.length > 0 && (
                   <div className="mt-1.5 flex flex-wrap gap-2">
                     {research.socials.map((item) => (

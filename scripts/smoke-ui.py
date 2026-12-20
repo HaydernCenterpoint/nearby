@@ -33,6 +33,10 @@ with sync_playwright() as p:
     page.on("pageerror", lambda error: errors.append(str(error)))
 
     page.goto(base, wait_until="networkidle", timeout=90000)
+    if page.locator("html").get_attribute("data-edition") != "world":
+        page.locator(".edition-trigger").click()
+        page.locator(".edition-option").filter(has_text="Normal").click()
+        page.wait_for_selector("html[data-edition=world]")
     assert "Help a local business" in page.locator("h1").inner_text()
     for slug, name, language, image in editions:
         if slug != "world":

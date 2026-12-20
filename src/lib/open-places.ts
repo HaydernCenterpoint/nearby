@@ -1,5 +1,5 @@
 import { DEFAULT_AREA, DEFAULT_CENTER, distanceMeters, formatCategory, safeWebUrl, type Place, type Position } from "./places";
-import { getCache, setCache } from "./rate-limit";
+import { consumeRateLimit, getCache, setCache } from "./rate-limit";
 
 const headers = { "User-Agent": "Nearby/1.0 (+https://nearby.wilk-6dc.workers.dev)", Accept: "application/json" };
 const GEOCODE_CACHE_TTL_MS = 30 * 86_400_000;
@@ -17,7 +17,34 @@ type SearchHit = {
 };
 
 const lookups = new Map<string, { hits: SearchHit[]; expires: number }>();
-let nextLookup = 0;
+
+const OSM_SOCIAL_TAGS: [string[], string, string][] = [
+  [["contact:facebook", "facebook"], "Facebook", "https://www.facebook.com/"],
+  [["contact:instagram", "instagram"], "Instagram", "https://www.instagram.com/"],
+  [["contact:twitter", "twitter", "contact:x"], "X", "https://x.com/"],
+  [["contact:tiktok", "tiktok"], "TikTok", "https://www.tiktok.com/@"],
+  [["contact:linkedin", "linkedin"], "LinkedIn", "https://www.linkedin.com/company/"],
+  [["contact:youtube", "youtube"], "YouTube", "https://www.youtube.com/"],
+  [["contact:zalo", "zalo"], "Zalo", "https://zalo.me/"],
+];
+
+function osmSocials(tags: Record<string, string | undefined>): { platform: string; url: string }[] {
+  const found: { platform: string; url: string }[] = [];
+  for (const [keys, platform, base] of OSM_SOCIAL_TAGS) {
+    const raw = keys.map((key) => tags[key]?.trim()).find(Boolean);
+    if (!raw) continue;
+    const candidate = /^https?:\/\//i.test(raw)
+      ? raw
+      : raw.includes(".")
+        ? `https://${raw}`
+        : /^[A-Za-z0-9._-]+$/.test(raw.replace(/^@/, ""))
+          ? `${base}${raw.replace(/^@/, "")}`
+          : "";
+    const url = candidate ? safeWebUrl(candidate) : null;
+    if (url && !found.some((item) => item.url === url)) found.push({ platform, url });
+  }
+  return found;
+}
 
 export function isPosition(point: { lat?: unknown; lng?: unknown }): point is Position {
   return typeof point.lat === "number" && Math.abs(point.lat) <= 90 &&
@@ -32,8 +59,8 @@ async function lookup(params: Record<string, string>): Promise<SearchHit[]> {
   if (persistent) return persistent;
 
   // Nominatim permits one request per second across the app.
-  if (Date.now() < nextLookup) throw new Error("Busy");
-  nextLookup = Date.now() + 1100;
+  const gate = await consumeRateLimit({ bucket: "nominatim", key: "global", limit: 1, windowMs: 1100 });
+  if (!gate.allowed) throw new Error("Busy");
   const response = await fetch(`https://nominatim.openstreetmap.org/search?${key}`, {
     headers, signal: AbortSignal.timeout(10000), cache: "no-store",
   });
@@ -74,7 +101,8 @@ export function openPlace(item: Element): Place | null {
   const address = [street, tags["addr:suburb"] || tags["addr:district"], tags["addr:city"]].filter(Boolean).join(", ");
   const website = tags.website || tags["contact:website"] || tags.url;
   const email = tags.email || tags["contact:email"];
-  const phone = tags.phone || tags["contact:phone"];
+  const phone = tags.phone || tags["contact:phone"] || tags.mobile || tags["contact:mobile"];
+  const socials = osmSocials(tags);
   const type = tags.shop || tags.amenity || tags.craft || tags.office;
   return {
     ...point,
@@ -86,6 +114,7 @@ export function openPlace(item: Element): Place | null {
     website: typeof website === "string" ? safeWebUrl(website.includes(":") ? website : `https://${website}`) : null,
     phone: typeof phone === "string" ? phone.split(";")[0].trim() : null,
     email: email && /^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(email) ? email : null,
+    ...(socials.length ? { socials } : {}),
     mapsUrl: `https://www.openstreetmap.org/${item.type}/${item.id}`,
     hours: tags.opening_hours ? [tags.opening_hours] : [],
     openNow: null, rating: null, reviewCount: null, photoName: null,

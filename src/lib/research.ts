@@ -76,14 +76,18 @@ export function isSafePublicUrl(raw: string): URL | null {
   return url;
 }
 
+const NAMED_ENTITIES: Record<string, string> = {
+  nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'",
+  rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", hellip: "…",
+};
+
 function decodeHtml(input: string): string {
   return input
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&#x27;/gi, "'")
+    .replace(/&([a-z]+);/gi, (match, name) => NAMED_ENTITIES[name.toLowerCase()] ?? match)
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const code = Number.parseInt(hex, 16);
+      return Number.isFinite(code) && code > 0 && code < 0x110000 ? String.fromCodePoint(code) : "";
+    })
     .replace(/&#(\d+);/g, (_, n) => {
       const code = Number(n);
       return Number.isFinite(code) && code > 0 && code < 0x110000 ? String.fromCodePoint(code) : "";
@@ -328,12 +332,12 @@ function dedupeSocials(items: SocialProfile[]): SocialProfile[] {
   });
 }
 
-export async function researchBusiness(place: Pick<Place, "name" | "category" | "website" | "phone" | "email" | "mapsUrl">): Promise<ResearchReport> {
+export async function researchBusiness(place: Pick<Place, "name" | "category" | "website" | "phone" | "email" | "mapsUrl" | "socials">): Promise<ResearchReport> {
   const warnings: string[] = [];
   const emails: AttributedValue[] = place.email ? [{ value: place.email, sourceUrl: place.mapsUrl }] : [];
   const phones: AttributedValue[] = place.phone ? [{ value: place.phone, sourceUrl: place.mapsUrl }] : [];
   const contactPages: AttributedValue[] = [];
-  const socials: SocialProfile[] = [];
+  const socials: SocialProfile[] = (place.socials ?? []).map((item) => ({ ...item, sourceUrl: place.mapsUrl }));
   const pagesChecked: string[] = [];
   let title: string | null = null;
   let description: string | null = null;

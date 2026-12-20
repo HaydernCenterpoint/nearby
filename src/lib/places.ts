@@ -24,6 +24,7 @@ export type Place = {
   website: string | null;
   phone: string | null;
   email?: string | null;
+  socials?: { platform: string; url: string }[];
   chainTagged?: boolean;
   mapsUrl: string;
   hours: string[];

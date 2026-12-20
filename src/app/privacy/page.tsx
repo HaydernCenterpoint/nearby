@@ -39,6 +39,7 @@ export default function PrivacyPage() {
               <li><strong>Google</strong> provides optional OAuth sign-in, Maps, and Places search when enabled.</li>
               <li><strong>OpenStreetMap / Nominatim / Overpass</strong> provide free map tiles, geocoding, and public business listings.</li>
               <li><strong>OpenAI</strong> generates speculative website demo copy when you request a demo (only the supplied business facts and your observation are sent).</li>
+              <li><strong>Business websites</strong> are fetched on demand with an identifying user agent only when a signed-in user runs contact research.</li>
             </ul>
           </section>
 

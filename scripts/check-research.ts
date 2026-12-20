@@ -42,7 +42,8 @@ async function main() {
     </html>
   `;
   const parsed = parseBusinessHtml(html, "https://lanscoffee.vn/");
-  assert.equal(parsed.title, "Lan&rsquo;s Coffee & Bakery");
+  assert.equal(parsed.title, "Lan’s Coffee & Bakery");
+  assert.equal(parseBusinessHtml("<title>Caf&#xE9; &mdash; Open</title>", "https://lanscoffee.vn/").title, "Café — Open");
   assert.equal(parsed.description, "Small neighborhood roastery in Da Nang.");
   assert.deepEqual(parsed.headings, ["Morning coffee in Da Nang", "Fresh pastries daily"]);
   assert.deepEqual(parsed.emails.map((e) => e.value), ["hello@lanscoffee.vn", "owner@lanscoffee.vn"]);
@@ -62,6 +63,19 @@ async function main() {
   assert.equal(noSite.recommendedChannel, "phone");
   assert.equal(noSite.recommendedTarget, "+84 236 000 111");
   assert.ok(noSite.warnings.length > 0);
+
+  // Social tags from OpenStreetMap still surface with no website.
+  const socialOnly = await researchBusiness({
+    name: "Social Shop",
+    category: "Cafe",
+    website: null,
+    phone: null,
+    email: null,
+    socials: [{ platform: "Instagram", url: "https://instagram.com/socialshop" }],
+    mapsUrl: "https://www.openstreetmap.org/node/3",
+  });
+  assert.equal(socialOnly.recommendedChannel, "social");
+  assert.equal(socialOnly.recommendedTarget, "https://instagram.com/socialshop");
 
   // Mocked live fetch + contact redirect
   const originalFetch = globalThis.fetch;

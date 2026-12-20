@@ -71,6 +71,13 @@ async function main() {
   assert.ok(unlisted);
   assert.equal(unlisted.website, null);
   assert.equal(unlisted.email, null);
+  const socialShop = openPlace({ ...cafe, tags: { name: "Social Cafe", "contact:facebook": "socialcafe", "contact:instagram": "https://instagram.com/socialcafe", "contact:mobile": "+84 90 000 111" } });
+  assert.ok(socialShop);
+  assert.equal(socialShop.phone, "+84 90 000 111");
+  assert.deepEqual(socialShop.socials, [
+    { platform: "Facebook", url: "https://www.facebook.com/socialcafe" },
+    { platform: "Instagram", url: "https://instagram.com/socialcafe" },
+  ]);
   assert.match(ownerMessage(unlisted, initialDraft(unlisted)), /Do you already have one/);
   assert.equal((await POST(jsonRequest({ provider: "osm", lat: 91, lng: -185 }))).status, 400);
   assert.equal((await POST(jsonRequest({ provider: "osm", area: "  " }))).status, 400);

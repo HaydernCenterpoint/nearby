@@ -15,6 +15,9 @@ type Props = {
   busy: boolean;
 };
 
+const TILE_URL = process.env.NEXT_PUBLIC_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const TILE_ATTRIBUTION = process.env.NEXT_PUBLIC_TILE_ATTRIBUTION || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
+
 export default function OpenMap({ center, places, highlighted, onSelect, onSearch, busy }: Props) {
   const { t } = useEdition();
   const container = useRef<HTMLDivElement>(null);
@@ -29,8 +32,8 @@ export default function OpenMap({ center, places, highlighted, onSelect, onSearc
     view.setView(DEFAULT_CENTER, 15);
     L.control.attribution({ prefix: false }).addTo(view);
     L.control.zoom({ position: "bottomright" }).addTo(view);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+    L.tileLayer(TILE_URL, {
+      attribution: TILE_ATTRIBUTION,
       maxZoom: 19,
     }).on("tileerror", () => setTileError(true)).on("tileload", () => setTileError(false)).addTo(view);
     view.on("dragend", () => setMoved(true));
