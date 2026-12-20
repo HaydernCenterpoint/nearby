@@ -1,10 +1,19 @@
-import "server-only";
 import { randomBytes } from "node:crypto";
 import Database from "better-sqlite3";
 import { mkdirSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { getD1 } from "./cloudflare-db";
 import type { BusinessDemo } from "./demo";
+import {
+  COUNT_EVENTS_SQL,
+  DAY_WINDOW_MS,
+  MINUTE_WINDOW_MS,
+  OLDEST_EVENT_SQL,
+  RESERVE_DEMO_SLOT_SQL,
+  computeRetryAfterSeconds,
+  resolveDemoQuotaLimits,
+  type DemoQuotaResult,
+} from "./demo-quota";
 import type { Place } from "./places";
 
 export type SavedDemo = { id: string; place: Place; demo: BusinessDemo; createdAt: string };
@@ -27,10 +36,10 @@ function open() {
       demo_json TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     );
-    CREATE TABLE IF NOT EXISTS demo_usage (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+    CREATE TABLE IF NOT EXISTS demo_generation_events (
+      id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL,
-      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      created_at TEXT NOT NULL
     );
   `);
   const columns = db.prepare("PRAGMA table_info(business_demos)").all() as { name: string }[];
@@ -38,7 +47,7 @@ function open() {
   db.exec(`
     CREATE INDEX IF NOT EXISTS business_demos_created_idx ON business_demos(created_at);
     CREATE INDEX IF NOT EXISTS business_demos_user_idx ON business_demos(user_id);
-    CREATE INDEX IF NOT EXISTS demo_usage_user_idx ON demo_usage(user_id, created_at);
+    CREATE INDEX IF NOT EXISTS demo_generation_events_user_created_idx ON demo_generation_events(user_id, created_at);
   `);
   database = db;
   return db;
@@ -62,16 +71,49 @@ function summarize(row: { id: string; place_json: string; created_at: string }):
   }
 }
 
-export async function reserveDemo(userId: string, perMinute: number, perDay: number): Promise<boolean> {
-  const sql = `INSERT INTO demo_usage (user_id) SELECT ? WHERE
-    (SELECT COUNT(*) FROM demo_usage WHERE user_id = ? AND created_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 day')) < ?
-    AND (SELECT COUNT(*) FROM demo_usage WHERE user_id = ? AND created_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 minute')) < ?`;
+// One statement both checks the limits and records the attempt, so two
+// concurrent requests cannot both pass the last slot.
+export async function reserveDemoGenerationSlot(userId: string, nowMs = Date.now()): Promise<DemoQuotaResult> {
+  const limits = resolveDemoQuotaLimits();
+  const eventId = randomBytes(12).toString("base64url");
+  const nowIso = new Date(nowMs).toISOString();
+  const minuteCutoff = new Date(nowMs - MINUTE_WINDOW_MS).toISOString();
+  const dayCutoff = new Date(nowMs - DAY_WINDOW_MS).toISOString();
+  const bindArgs = [
+    eventId, userId, nowIso,
+    userId, minuteCutoff, limits.perMinute,
+    userId, dayCutoff, limits.perDay,
+  ];
   const d1 = await getD1();
   if (d1) {
-    const result = await d1.prepare(sql).bind(userId, userId, perDay, userId, perMinute).run();
-    return result.meta.changes > 0;
+    const result = await d1.prepare(RESERVE_DEMO_SLOT_SQL).bind(...bindArgs).run();
+    if (result.meta.changes === 1) return { allowed: true, eventId };
+    const minuteRow = await d1.prepare(COUNT_EVENTS_SQL).bind(userId, minuteCutoff).first<{ count: number }>();
+    const minuteBlocked = (minuteRow?.count ?? 0) >= limits.perMinute;
+    const windowMs = minuteBlocked ? MINUTE_WINDOW_MS : DAY_WINDOW_MS;
+    const cutoff = minuteBlocked ? minuteCutoff : dayCutoff;
+    const oldest = await d1.prepare(OLDEST_EVENT_SQL).bind(userId, cutoff).first<{ created_at: string }>();
+    return {
+      allowed: false,
+      reason: minuteBlocked ? "minute" : "day",
+      retryAfterSeconds: computeRetryAfterSeconds(oldest?.created_at ?? null, windowMs, nowMs),
+      limit: minuteBlocked ? limits.perMinute : limits.perDay,
+    };
   }
-  return open().prepare(sql).run(userId, userId, perDay, userId, perMinute).changes > 0;
+  const db = open();
+  const result = db.prepare(RESERVE_DEMO_SLOT_SQL).run(...bindArgs);
+  if (result.changes === 1) return { allowed: true, eventId };
+  const minuteRow = db.prepare(COUNT_EVENTS_SQL).get(userId, minuteCutoff) as { count: number } | undefined;
+  const minuteBlocked = (minuteRow?.count ?? 0) >= limits.perMinute;
+  const windowMs = minuteBlocked ? MINUTE_WINDOW_MS : DAY_WINDOW_MS;
+  const cutoff = minuteBlocked ? minuteCutoff : dayCutoff;
+  const oldest = db.prepare(OLDEST_EVENT_SQL).get(userId, cutoff) as { created_at: string } | undefined;
+  return {
+    allowed: false,
+    reason: minuteBlocked ? "minute" : "day",
+    retryAfterSeconds: computeRetryAfterSeconds(oldest?.created_at ?? null, windowMs, nowMs),
+    limit: minuteBlocked ? limits.perMinute : limits.perDay,
+  };
 }
 
 export async function saveDemo(place: Place, demo: BusinessDemo, userId: string): Promise<SavedDemo> {
