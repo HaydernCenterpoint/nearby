@@ -16,6 +16,7 @@ export function normalizePlace(raw: unknown): Place | null {
     id: text(body.id, 160) || `preview-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60)}`,
     name, category, address: address || "Address not provided", lat, lng, rating: null, reviewCount: null, website,
     phone: text(body.phone, 40) || null, email: null,
+    ...(text(body.country, 60) ? { country: text(body.country, 60) } : {}),
     ...(Array.isArray(body.socials) ? {
       socials: body.socials.flatMap((item) => {
         if (!item || typeof item !== "object") return [];

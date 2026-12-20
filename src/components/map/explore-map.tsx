@@ -6,16 +6,17 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowLeft, ArrowRight, Bread, CaretRight, CircleNotch, Coffee, CrosshairSimple, Plus,
+  ArrowLeft, ArrowRight, Bread, CaretRight, CircleNotch, Coffee, Plus,
   ForkKnife, Globe, GlobeX, ListBullets, MagnifyingGlass, MapPin, MapTrifold, Scissors,
   Star, Storefront, X,
 } from "@phosphor-icons/react";
 import { AnimatedSelect } from "@/components/ui/animated-select";
 import {
-  businessType, categoryName, CATEGORIES, compareLocalPlaces, DEFAULT_AREA, DEFAULT_CENTER, distanceMeters, placePhotoUrl, RADII,
+  businessType, categoryName, CATEGORIES, compareLocalPlaces, DEFAULT_AREA, DEFAULT_CENTER, distanceMeters, placePhotoUrl, RADII, verifyBusiness,
   type Place, type PlaceCategory, type PlaceSearchResult, type Position,
 } from "@/lib/places";
 import { BusinessReview, type Draft } from "./business-review";
+import { LocationPicker } from "./location-picker";
 
 const OpenMap = dynamic(() => import("./open-map"), { ssr: false });
 const GoogleBusinessMap = dynamic(() => import("./google-map"), { ssr: false });
@@ -84,13 +85,16 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickingOnMap, setPickingOnMap] = useState(false);
   const started = useRef(false);
   const list = useRef<HTMLUListElement>(null);
 
-  const find = useCallback(async (center?: Position, nextCategory = category, nextRadius = radius) => {
+  const find = useCallback(async (center?: Position, nextCategory = category, nextRadius = radius, areaOverride?: string) => {
+    const targetArea = areaOverride ?? area;
     const kind = CATEGORIES.find((item) => item.icon === nextCategory)?.query;
-    const words = [kind, query.trim(), center ? "" : area.trim()].filter(Boolean).join(" ");
-    if (!center && !(google ? words : area.trim())) {
+    const words = [kind, query.trim(), center ? "" : targetArea.trim()].filter(Boolean).join(" ");
+    if (!center && !(google ? words : targetArea.trim())) {
       setNotice(t("Enter a city or neighborhood, or use Near me.", "Gib eine Stadt oder einen Stadtteil ein oder wähle „In der Nähe“."));
       return;
     }
@@ -107,7 +111,7 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(google
           ? { query: words, radius: nextRadius, ...point }
-          : { provider: "osm", area: center ? "" : area.trim(), category: nextCategory, query: query.trim(), radius: nextRadius, ...point }),
+          : { provider: "osm", area: center ? "" : targetArea.trim(), category: nextCategory, query: query.trim(), radius: nextRadius, ...point }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -232,8 +236,8 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
             </button>
           </div>
         </div>
-        <button type="button" onClick={locate} disabled={loading} className="btn-quiet hidden shrink-0 bg-white px-5 text-sm disabled:opacity-60 sm:inline-flex">
-          <CrosshairSimple size={18} aria-hidden="true" />{locating ? t("Locating…", "Suche…") : t("Near me", "In der Nähe")}
+        <button type="button" onClick={() => setPickerOpen(true)} disabled={loading} className="btn-quiet hidden shrink-0 bg-white px-5 text-sm disabled:opacity-60 sm:inline-flex">
+          <MapPin size={18} aria-hidden="true" />{locating ? t("Locating…", "Suche…") : t("Pick location", "Ort wählen")}
         </button>
         <Link href="/submit" className="btn-quiet hidden shrink-0 items-center bg-white px-5 text-sm sm:inline-flex">
           <Plus size={18} aria-hidden="true" />{t("Add a business", "Betrieb hinzufügen")}
@@ -272,8 +276,8 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
             ]}
             onChange={(next) => { setWebsite(next); setPage(0); }}
           />
-          <button type="button" onClick={locate} disabled={loading} className="btn-quiet min-h-10 shrink-0 bg-white px-2.5 py-1 text-sm sm:hidden">
-            {locating ? t("Locating…", "Suche…") : t("Near me", "In der Nähe")}
+          <button type="button" onClick={() => setPickerOpen(true)} disabled={loading} className="btn-quiet min-h-10 shrink-0 bg-white px-2.5 py-1 text-sm sm:hidden">
+            {locating ? t("Locating…", "Suche…") : t("Location", "Ort")}
           </button>
           <button type="button" onClick={() => setShowMap(!showMap)} className="btn-quiet min-h-10 shrink-0 bg-white px-2.5 py-1 text-sm lg:hidden">
             {showMap ? <><ListBullets size={18} aria-hidden="true" className="hidden sm:inline" />{t("List", "Liste")}</> : <><MapTrifold size={18} aria-hidden="true" className="hidden sm:inline" />{t("Map", "Karte")}</>}
@@ -317,6 +321,7 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
                 {places.map((place, index) => {
                   const photo = place.photoName && mapsApiKey ? placePhotoUrl(place.photoName, mapsApiKey) : null;
                   const meters = result.center ? distanceMeters(result.center, place) : null;
+                  const v = verifyBusiness(place);
                   return (
                     <li key={place.id} className="list-row-enter" style={{ "--row-i": index } as CSSProperties}>
                       <button type="button" onClick={() => setSelectedId(place.id)} aria-haspopup="dialog"
@@ -346,6 +351,10 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
                             {place.source === "community" && <span className="rounded-full bg-sage px-2 py-0.5 text-forest">{t("Community submitted", "Von der Community")}</span>}
                             {place.website ? <span className="inline-flex items-center gap-2 text-moss"><Globe size={18} aria-hidden="true" />{t("Website listed", "Website angegeben")}</span>
                               : <span className="inline-flex items-center gap-2 text-[#855413]"><GlobeX size={18} aria-hidden="true" />{t("No website listed", "Keine Website angegeben")}</span>}
+                            {v.emailValid && <span className="text-forest">· {t("Email", "E-Mail")}</span>}
+                            {v.phoneValid && <span className="text-secondary">· {t("Phone", "Tel.")}</span>}
+                            {v.socialsCount > 0 && <span className="text-secondary">· {t("Social", "Social")}</span>}
+                            {v.country && <span className="rounded bg-mist px-1.5 py-0.5 text-[11px] font-medium text-muted">{v.country}</span>}
                             {drafts[place.id] && <span className="text-moss">{t("· Draft", "· Entwurf")}</span>}
                           </span>
                         </span>
@@ -379,7 +388,17 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
           {google ? (
             <GoogleBusinessMap apiKey={mapsApiKey} mapId={mapsMapId} places={places} searchCenter={result.center} selectedId={highlighted ?? selectedId} onSelect={setSelectedId} />
           ) : (
-            <OpenMap center={result.center ?? DEFAULT_CENTER} places={places} highlighted={highlighted} onSelect={setSelectedId} onSearch={around} busy={loading} />
+            <OpenMap
+              center={result.center ?? DEFAULT_CENTER}
+              places={places}
+              highlighted={highlighted}
+              onSelect={setSelectedId}
+              onSearch={around}
+              busy={loading}
+              picking={pickingOnMap}
+              onPickPoint={(point) => { setPickingOnMap(false); around(point); }}
+              onCancelPick={() => setPickingOnMap(false)}
+            />
           )}
           {loading && <div className="absolute inset-0 z-[1001] grid place-items-center bg-mist/65"><CircleNotch size={18} className="animate-spin text-forest" aria-label={t("Loading businesses", "Betriebe werden geladen")} /></div>}
         </div>
@@ -388,6 +407,34 @@ export function ExploreMap({ mapsApiKey, mapsMapId, initialPlaces, initialCenter
         <BusinessReview key={selected.id} place={selected} draft={drafts[selected.id]}
           onChange={(draft) => setDrafts((current) => ({ ...current, [selected.id]: draft }))}
           onClose={() => setSelectedId(null)} />
+      )}
+      {pickerOpen && (
+        <LocationPicker
+          initialArea={area}
+          onPickArea={(nextArea) => {
+            setPickerOpen(false);
+            setPickingOnMap(false);
+            setArea(nextArea);
+            void find(undefined, category, radius, nextArea);
+          }}
+          onPickPoint={(point, label) => {
+            setPickerOpen(false);
+            setPickingOnMap(false);
+            setArea(label);
+            void find(point, category, radius);
+          }}
+          onDropPin={() => {
+            setPickerOpen(false);
+            setPickingOnMap(true);
+            setShowMap(true);
+          }}
+          onUseDevice={() => {
+            setPickerOpen(false);
+            setPickingOnMap(false);
+            locate();
+          }}
+          onClose={() => setPickerOpen(false)}
+        />
       )}
     </section>
   );

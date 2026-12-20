@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { compareLocalPlaces, placeResultToPlace, recommendPlaces } from "../src/lib/places";
+import { compareLocalPlaces, placeResultToPlace, recommendPlaces, verifyBusiness } from "../src/lib/places";
 import { openPlace } from "../src/lib/open-places";
 import { initialDraft, ownerMessage, projectBrief } from "../src/lib/proposal";
 import { POST } from "../src/app/api/places/search/route";
@@ -68,7 +68,34 @@ async function main() {
   assert.equal(ranked[0].rank, 1);
   assert.ok(ranked[0].reasons.includes("No website listed"));
   assert.ok(ranked[0].reasons.includes("Independent local business"));
+  assert.equal(ranked[0].verification.emailValid, true);
+  assert.equal(ranked[0].verification.hasWebsite, false);
   assert.equal(ranked[2].business.id, chain.id);
+
+  const verifiedUk = verifyBusiness({
+    website: "https://www.sohocoffee.co.uk",
+    email: "hello@sohocoffee.co.uk",
+    phone: "+44 20 7946 0958",
+    country: null,
+    socials: [{ platform: "Instagram", url: "https://instagram.com/sohocoffee" }],
+    hours: ["Mo-Fr 08:00-18:00"],
+    address: "10 Dean St, London",
+  });
+  assert.equal(verifiedUk.country, "United Kingdom");
+  assert.equal(verifiedUk.websiteHost, "sohocoffee.co.uk");
+  assert.equal(verifiedUk.emailValid, true);
+  assert.equal(verifiedUk.phoneValid, true);
+  assert.equal(verifiedUk.readiness, "ready");
+  assert.deepEqual(verifiedUk.missing, []);
+
+  const fakeEmail = verifyBusiness({
+    website: null, email: "test@example.com", phone: "123", country: "VN", socials: [], hours: [], address: "Address not provided",
+  });
+  assert.equal(fakeEmail.emailValid, false);
+  assert.equal(fakeEmail.phoneValid, false);
+  assert.equal(fakeEmail.country, "Vietnam");
+  assert.equal(fakeEmail.readiness, "limited");
+  assert.ok(fakeEmail.missing.includes("email") && fakeEmail.missing.includes("phone") && fakeEmail.missing.includes("website"));
   assert.equal(listed.website, "https://corner.example/");
   assert.equal(listed.email, "info@corner.example");
   const draft = { ...initialDraft(listed), note: "I couldn't find the hours on mobile." };

@@ -3,7 +3,7 @@ import { DEMO_LANGUAGES, isDemoLanguage } from "./demo-copy";
 import { generateBusinessDemo } from "./demo-store";
 import { findArea, isPosition, nearbyBusinesses, openPlace } from "./open-places";
 import { normalizePlace } from "./place-input";
-import { businessType, compareLocalPlaces, DEFAULT_CENTER, recommendPlaces, searchRadius, type Place, type PlaceCategory } from "./places";
+import { businessType, compareLocalPlaces, DEFAULT_CENTER, recommendPlaces, searchRadius, verifyBusiness, type Place, type PlaceCategory } from "./places";
 import { initialDraft, ownerMessage, projectBrief } from "./proposal";
 import { consumeRateLimit } from "./rate-limit";
 import { isSafePublicUrl, researchBusiness } from "./research";
@@ -198,7 +198,7 @@ async function callTool(name: string, args: Record<string, unknown>, userId: str
   if (name === "get_business") {
     const id = typeof args.id === "string" ? args.id : "";
     const place = (await allBusinesses()).find((item) => item.id === id);
-    return place ? jsonTool(place) : jsonTool({ error: "Business not found." }, true);
+    return place ? jsonTool({ ...place, verification: verifyBusiness(place) }) : jsonTool({ error: "Business not found." }, true);
   }
   if (name === "research_business") {
     const limit = await consumeRateLimit({ bucket: "research", key: userId, limit: 20, windowMs: 86_400_000 });

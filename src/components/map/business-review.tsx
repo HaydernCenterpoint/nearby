@@ -1,11 +1,11 @@
 import { useEdition } from "@/components/edition";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowSquareOut, CircleNotch, ClipboardText, Copy, EnvelopeSimple, Globe, MagnifyingGlass, MapPin, Phone, Printer, Sparkle, X } from "@phosphor-icons/react";
+import { ArrowSquareOut, CheckCircle, CircleNotch, ClipboardText, Copy, EnvelopeSimple, Globe, MagnifyingGlass, MapPin, Phone, Printer, Sparkle, WarningCircle, X } from "@phosphor-icons/react";
 import { AnimatedSelect } from "@/components/ui/animated-select";
 import { initialDraft, ownerMessage, projectBrief, type Draft } from "@/lib/proposal";
 import { DEMO_LANGUAGE_NAMES, DEMO_LANGUAGES, editionLanguage, type DemoLanguage } from "@/lib/demo-copy";
-import { categoryName, type Place } from "@/lib/places";
+import { categoryName, verifyBusiness, type Place } from "@/lib/places";
 import type { ResearchReport } from "@/lib/research";
 
 export type { Draft } from "@/lib/proposal";
@@ -35,6 +35,15 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
   const [researchError, setResearchError] = useState("");
   const [researchNeedsSignIn, setResearchNeedsSignIn] = useState(false);
   const recipientEmail = place.email || research?.emails[0]?.value || "";
+  const verification = verifyBusiness({
+    website: place.website,
+    email: recipientEmail || null,
+    phone: place.phone || research?.phones[0]?.value || null,
+    country: place.country,
+    socials: [...(place.socials ?? []), ...(research?.socials ?? [])],
+    hours: place.hours,
+    address: place.address,
+  });
   const suggested = ownerMessage(place, draft, de);
   const message = draft.message ?? suggested;
   const subject = t(`A website idea for ${place.name}`, `Eine Website-Idee für ${place.name}`);
@@ -143,6 +152,19 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
               </div>
             )}
             {place.hours.length > 0 && <details className="w-full text-secondary"><summary className="cursor-pointer py-1">{t("Opening hours", "Öffnungszeiten")}</summary>{place.hours.map((line) => <p key={line} className="mt-1 wrap-anywhere">{line}</p>)}</details>}
+            <div className="panel-reveal mt-1 grid w-full grid-cols-2 gap-1.5 rounded-xl border border-ink/10 bg-mist/60 p-2.5 text-xs">
+              {[
+                { ok: verification.hasWebsite, label: verification.hasWebsite ? t("Website listed", "Website vorhanden") : t("No website", "Keine Website") },
+                { ok: verification.emailValid, label: verification.emailValid ? t("Valid email", "E-Mail gültig") : t("Email missing", "Keine E-Mail") },
+                { ok: verification.phoneValid, label: verification.phoneValid ? t("Valid phone", "Telefon gültig") : t("Phone missing", "Kein Telefon") },
+                { ok: Boolean(verification.country), label: verification.country ?? t("Country unknown", "Land unbekannt") },
+              ].map((item) => (
+                <span key={item.label} className={`inline-flex items-center gap-1.5 font-medium ${item.ok ? "text-forest" : "text-[#855413]"}`}>
+                  {item.ok ? <CheckCircle size={14} weight="fill" aria-hidden="true" /> : <WarningCircle size={14} weight="fill" aria-hidden="true" />}
+                  <span className="truncate">{item.label}</span>
+                </span>
+              ))}
+            </div>
             <button type="button" onClick={runResearch} disabled={researching} className="mt-2 inline-flex min-h-9 items-center gap-2 rounded-lg bg-mist px-3 text-xs font-semibold text-moss hover:bg-sage disabled:opacity-60">
               {researching ? <CircleNotch size={16} className="animate-spin" aria-hidden="true" /> : <MagnifyingGlass size={16} aria-hidden="true" />}
               {researching ? t("Checking website & contacts…", "Prüfe Website & Kontakte…") : t("Find contacts & social links", "Kontakte & Social Links finden")}

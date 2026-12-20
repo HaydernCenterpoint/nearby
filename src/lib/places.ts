@@ -24,6 +24,7 @@ export type Place = {
   website: string | null;
   phone: string | null;
   email?: string | null;
+  country?: string | null;
   socials?: { platform: string; url: string }[];
   chainTagged?: boolean;
   mapsUrl: string;
@@ -64,12 +65,117 @@ export function compareLocalPlaces(a: Place, b: Place, center: Position) {
   return chainOrder || distanceMeters(a, center) - distanceMeters(b, center);
 }
 
+const IGNORED_EMAIL_DOMAINS = /(?:example.(?:com|org|net)|test.(?:com|local)|sentry.io|wixpress.com)$/i;
+
+const CALLING_CODES: [string, string][] = [
+  ["+380", "Ukraine"], ["+351", "Portugal"], ["+353", "Ireland"],
+  ["+44", "United Kingdom"], ["+33", "France"], ["+49", "Germany"], ["+34", "Spain"],
+  ["+84", "Vietnam"], ["+91", "India"], ["+66", "Thailand"], ["+81", "Japan"],
+  ["+82", "South Korea"], ["+61", "Australia"], ["+64", "New Zealand"], ["+65", "Singapore"],
+  ["+60", "Malaysia"], ["+62", "Indonesia"], ["+63", "Philippines"], ["+39", "Italy"],
+  ["+31", "Netherlands"], ["+32", "Belgium"], ["+41", "Switzerland"], ["+43", "Austria"],
+  ["+46", "Sweden"], ["+47", "Norway"], ["+48", "Poland"], ["+1", "United States / Canada"],
+];
+
+const ADDRESS_COUNTRIES = [
+  ["vietnam", "Vietnam"], ["việt nam", "Vietnam"], ["united kingdom", "United Kingdom"],
+  ["england", "United Kingdom"], ["scotland", "United Kingdom"], ["germany", "Germany"],
+  ["deutschland", "Germany"], ["france", "France"], ["spain", "Spain"], ["españa", "Spain"],
+  ["ukraine", "Ukraine"], ["україна", "Ukraine"], ["india", "India"], ["thailand", "Thailand"],
+  ["united states", "United States"], ["canada", "Canada"], ["japan", "Japan"], ["australia", "Australia"],
+] as const;
+
+export function formatCountry(raw: string | null | undefined): string | null {
+  const value = raw?.trim();
+  if (!value) return null;
+  if (/^[A-Za-z]{2}$/.test(value)) {
+    try {
+      const label = new Intl.DisplayNames(["en"], { type: "region" }).of(value.toUpperCase());
+      if (label && label !== value.toUpperCase()) return label;
+    } catch {
+      return value.toUpperCase();
+    }
+  }
+  return value.slice(0, 60);
+}
+
+export function isValidEmail(email: string | null | undefined): boolean {
+  if (!email) return false;
+  const value = email.trim().toLowerCase();
+  if (value.length < 6 || value.length > 160) return false;
+  if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(value)) return false;
+  return !IGNORED_EMAIL_DOMAINS.test(value.split("@")[1] ?? "");
+}
+
+export function isValidPhone(phone: string | null | undefined): boolean {
+  if (!phone) return false;
+  const digits = phone.replace(/\D/g, "");
+  return digits.length >= 7 && digits.length <= 15;
+}
+
+export function inferCountry(place: Pick<Place, "country" | "phone" | "address">): string | null {
+  const explicit = formatCountry(place.country);
+  if (explicit) return explicit;
+  const compactPhone = place.phone?.replace(/[\s()-]/g, "") ?? "";
+  if (compactPhone.startsWith("+")) {
+    const match = CALLING_CODES.find(([prefix]) => compactPhone.startsWith(prefix));
+    if (match) return match[1];
+  }
+  const addr = place.address.toLowerCase();
+  for (const [needle, label] of ADDRESS_COUNTRIES) {
+    if (addr.includes(needle)) return label;
+  }
+  return null;
+}
+
+export type BusinessVerification = {
+  hasWebsite: boolean;
+  websiteHost: string | null;
+  emailValid: boolean;
+  phoneValid: boolean;
+  country: string | null;
+  socialsCount: number;
+  hasHours: boolean;
+  hasAddress: boolean;
+  readiness: "ready" | "partial" | "limited";
+  missing: string[];
+};
+
+export function verifyBusiness(place: Pick<Place, "website" | "email" | "phone" | "country" | "socials" | "hours" | "address">): BusinessVerification {
+  let websiteHost: string | null = null;
+  if (place.website) {
+    try { websiteHost = new URL(place.website).hostname.replace(/^www\./i, ""); } catch { websiteHost = null; }
+  }
+  const hasWebsite = Boolean(place.website && websiteHost);
+  const emailValid = isValidEmail(place.email);
+  const phoneValid = isValidPhone(place.phone);
+  const country = inferCountry(place);
+  const socialsCount = place.socials?.length ?? 0;
+  const hasHours = place.hours.length > 0;
+  const hasAddress = Boolean(place.address && place.address !== "Address not provided");
+  const missing = [
+    !hasWebsite ? "website" : null,
+    !emailValid ? "email" : null,
+    !phoneValid ? "phone" : null,
+    !country ? "country" : null,
+    !hasHours ? "hours" : null,
+    !hasAddress ? "address" : null,
+  ].filter((item): item is string => item !== null);
+  const readiness = (emailValid || phoneValid) && hasAddress
+    ? "ready"
+    : (emailValid || phoneValid || socialsCount > 0)
+      ? "partial"
+      : "limited";
+  return { hasWebsite, websiteHost, emailValid, phoneValid, country, socialsCount, hasHours, hasAddress, readiness, missing };
+}
+
 export type BusinessRecommendation = {
   rank: number;
   score: number;
   distanceMeters: number;
   reasons: string[];
   nextAction: string;
+  verification: BusinessVerification;
   business: Place;
 };
 
@@ -78,19 +184,20 @@ export function recommendPlaces(places: Place[], center: Position, limit = 5): B
   return places
     .map((business) => {
       const distance = distanceMeters(center, business);
+      const verification = verifyBusiness(business);
       const reasons: string[] = [];
       let score = 0;
-      if (!business.website) { score += 4; reasons.push("No website listed"); }
+      if (!verification.hasWebsite) { score += 4; reasons.push("No website listed"); }
       if (!business.chainTagged) { score += 3; reasons.push("Independent local business"); }
-      if (business.email) { score += 2; reasons.push("Direct email listed"); }
-      if (business.phone) { score += 1; reasons.push("Phone number listed"); }
-      if (business.socials && business.socials.length > 0) { score += 1; reasons.push("Social profile listed"); }
-      if (business.hours.length > 0) { score += 1; reasons.push("Hours listed"); }
+      if (verification.emailValid) { score += 2; reasons.push("Valid email listed"); }
+      if (verification.phoneValid) { score += 1; reasons.push("Valid phone listed"); }
+      if (verification.socialsCount > 0) { score += 1; reasons.push("Social profile listed"); }
+      if (verification.hasHours) { score += 1; reasons.push("Hours listed"); }
       if (distance <= 1000) { score += 1; reasons.push("Within 1 km"); }
-      const nextAction = !business.website
-        ? (business.email ? "Confirm they have no site, then pitch a simple one-page site by email." : "Confirm they have no site, then call or message to offer a simple preview.")
+      const nextAction = !verification.hasWebsite
+        ? (verification.emailValid ? "Confirm they have no site, then pitch a simple one-page site by email." : "Confirm they have no site, then call or message to offer a simple preview.")
         : "Review the existing website on mobile and suggest one specific customer improvement.";
-      return { score, distanceMeters: distance, reasons, nextAction, business };
+      return { score, distanceMeters: distance, reasons, nextAction, verification, business };
     })
     .sort((a, b) => (b.score - a.score) || (a.distanceMeters - b.distanceMeters))
     .slice(0, capped)

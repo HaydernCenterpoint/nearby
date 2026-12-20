@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import daNang from "@/lib/da-nang.json";
 import { findArea, isPosition, nearbyBusinesses, openPlace } from "@/lib/open-places";
-import { businessType, compareLocalPlaces, DEFAULT_CENTER, recommendPlaces, searchRadius, type Place, type PlaceCategory } from "@/lib/places";
+import { businessType, compareLocalPlaces, DEFAULT_CENTER, recommendPlaces, searchRadius, verifyBusiness, type Place, type PlaceCategory } from "@/lib/places";
 import { initialDraft, ownerMessage, projectBrief } from "@/lib/proposal";
 import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
 import { listPublicSubmissions } from "@/lib/submission-store";
@@ -25,6 +25,8 @@ const PUBLIC_TOOLS = [
         lng: { type: "number", description: "Optional longitude near the user." },
         radius: { type: "integer", description: "Search radius in meters (1000, 3000, 5000, or 10000). Default 3000." },
         category: { type: "string", enum: ["all", "coffee", "food", "bakery", "beauty"], description: "Optional business type filter." },
+        contact: { type: "string", enum: ["any", "email", "phone", "ready"], description: "Optional contact readiness filter." },
+        country: { type: "string", description: "Optional country name filter (e.g. 'United Kingdom', 'Vietnam')." },
         limit: { type: "integer", minimum: 1, maximum: 15, description: "How many top picks to return, default 5." },
       },
     },
@@ -42,6 +44,8 @@ const PUBLIC_TOOLS = [
         query: { type: "string", description: "Filter by business name, category, or address words." },
         category: { type: "string", enum: ["all", "coffee", "food", "bakery", "beauty"], description: "Optional business type filter." },
         website: { type: "string", enum: ["any", "listed", "missing"], description: "Filter by whether a website is listed." },
+        contact: { type: "string", enum: ["any", "email", "phone", "ready"], description: "Filter by valid email, valid phone, or contact-ready listings." },
+        country: { type: "string", description: "Optional country name filter." },
         limit: { type: "integer", minimum: 1, maximum: 50, description: "Maximum results, default 15." },
       },
     },
@@ -103,9 +107,18 @@ function filterPlaces(places: Place[], args: Record<string, unknown>): Place[] {
   const words = query.split(/\s+/).filter(Boolean);
   const category = typeof args.category === "string" ? args.category : "all";
   const website = args.website === "listed" || args.website === "missing" ? args.website : "any";
+  const contact = args.contact === "email" || args.contact === "phone" || args.contact === "ready" ? args.contact : "any";
+  const countryFilter = typeof args.country === "string" ? args.country.trim().toLowerCase() : "";
   return places.filter((place) => {
     if (website === "listed" && !place.website) return false;
     if (website === "missing" && place.website) return false;
+    if (contact !== "any" || countryFilter) {
+      const profile = verifyBusiness(place);
+      if (contact === "email" && !profile.emailValid) return false;
+      if (contact === "phone" && !profile.phoneValid) return false;
+      if (contact === "ready" && profile.readiness !== "ready") return false;
+      if (countryFilter && !profile.country?.toLowerCase().includes(countryFilter)) return false;
+    }
     if (category !== "all" && businessType(place.category) !== (category as PlaceCategory)) return false;
     if (!words.length) return true;
     const type = businessType(place.category);
@@ -189,7 +202,8 @@ async function callPublicTool(name: string, args: Record<string, unknown>): Prom
   if (name === "find_businesses") {
     try {
       const result = await findBusinesses(args);
-      return "error" in result ? jsonTool(result, true) : jsonTool(result);
+      if ("error" in result) return jsonTool(result, true);
+      return jsonTool({ ...result, businesses: result.businesses.map((b) => ({ ...b, verification: verifyBusiness(b) })) });
     } catch {
       return jsonTool({ error: "OpenStreetMap search is busy. Try again in a moment." }, true);
     }
@@ -197,7 +211,7 @@ async function callPublicTool(name: string, args: Record<string, unknown>): Prom
   if (name === "get_business") {
     const id = typeof args.id === "string" ? args.id : "";
     const place = (await knownBusinesses()).find((item) => item.id === id);
-    return place ? jsonTool(place) : jsonTool({ error: "Business not found in community or bundled listings." }, true);
+    return place ? jsonTool({ ...place, verification: verifyBusiness(place) }) : jsonTool({ error: "Business not found in community or bundled listings." }, true);
   }
   if (name === "create_proposal") {
     const id = typeof args.id === "string" ? args.id : "";

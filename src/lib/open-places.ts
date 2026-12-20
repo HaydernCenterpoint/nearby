@@ -1,4 +1,4 @@
-import { DEFAULT_AREA, DEFAULT_CENTER, distanceMeters, formatCategory, safeWebUrl, type Place, type Position } from "./places";
+import { DEFAULT_AREA, DEFAULT_CENTER, distanceMeters, formatCategory, formatCountry, safeWebUrl, type Place, type Position } from "./places";
 import { consumeRateLimit, getCache, setCache } from "./rate-limit";
 
 const headers = { "User-Agent": "Nearby/1.0 (+https://nearby.wilk-6dc.workers.dev)", Accept: "application/json" };
@@ -12,7 +12,7 @@ type SearchHit = {
   category: string;
   type: string;
   name: string;
-  address?: { house_number?: string; road?: string; city?: string };
+  address?: { house_number?: string; road?: string; city?: string; country?: string; country_code?: string };
   extratags?: Record<string, string>;
 };
 
@@ -102,6 +102,7 @@ export function openPlace(item: Element): Place | null {
   const website = tags.website || tags["contact:website"] || tags.url;
   const email = tags.email || tags["contact:email"];
   const phone = tags.phone || tags["contact:phone"] || tags.mobile || tags["contact:mobile"];
+  const country = formatCountry(tags["addr:country"]);
   const socials = osmSocials(tags);
   const type = tags.shop || tags.amenity || tags.craft || tags.office;
   return {
@@ -114,6 +115,7 @@ export function openPlace(item: Element): Place | null {
     website: typeof website === "string" ? safeWebUrl(website.includes(":") ? website : `https://${website}`) : null,
     phone: typeof phone === "string" ? phone.split(";")[0].trim() : null,
     email: email && /^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(email) ? email : null,
+    ...(country ? { country } : {}),
     ...(socials.length ? { socials } : {}),
     mapsUrl: `https://www.openstreetmap.org/${item.type}/${item.id}`,
     hours: tags.opening_hours ? [tags.opening_hours] : [],
@@ -178,6 +180,7 @@ async function limitedSearch(center: Position, category: unknown, query: string,
         ...hit.extratags, name: hit.name, [hit.category]: hit.type,
         "addr:housenumber": hit.address?.house_number,
         "addr:street": hit.address?.road, "addr:city": hit.address?.city,
+        "addr:country": hit.address?.country || hit.address?.country_code,
       },
     });
     return place && distanceMeters(center, place) <= radius ? [place] : [];

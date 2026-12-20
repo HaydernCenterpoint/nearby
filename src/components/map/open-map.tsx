@@ -13,18 +13,24 @@ type Props = {
   onSelect: (id: string) => void;
   onSearch: (point: Position) => void;
   busy: boolean;
+  picking?: boolean;
+  onPickPoint?: (point: Position) => void;
+  onCancelPick?: () => void;
 };
 
 const TILE_URL = process.env.NEXT_PUBLIC_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const TILE_ATTRIBUTION = process.env.NEXT_PUBLIC_TILE_ATTRIBUTION || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
 
-export default function OpenMap({ center, places, highlighted, onSelect, onSearch, busy }: Props) {
+export default function OpenMap({ center, places, highlighted, onSelect, onSearch, busy, picking = false, onPickPoint, onCancelPick }: Props) {
   const { t } = useEdition();
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const markers = useRef(new Map<string, L.Marker>());
+  const pickHandler = useRef(onPickPoint);
   const [moved, setMoved] = useState(false);
   const [tileError, setTileError] = useState(false);
+
+  useEffect(() => { pickHandler.current = onPickPoint; }, [onPickPoint]);
 
   useEffect(() => {
     const view = L.map(container.current!, { zoomControl: false, attributionControl: false, zoomSnap: 0.25 });
@@ -83,6 +89,22 @@ export default function OpenMap({ center, places, highlighted, onSelect, onSearc
   }, [center, places, onSelect]);
 
   useEffect(() => {
+    const view = map.current;
+    if (!view || !picking) return;
+    const el = view.getContainer();
+    const prevCursor = el.style.cursor;
+    el.style.cursor = "crosshair";
+    const handleClick = (event: L.LeafletMouseEvent) => {
+      pickHandler.current?.({ lat: event.latlng.lat, lng: event.latlng.lng });
+    };
+    view.on("click", handleClick);
+    return () => {
+      el.style.cursor = prevCursor;
+      view.off("click", handleClick);
+    };
+  }, [picking]);
+
+  useEffect(() => {
     if (!highlighted) return;
     const marker = markers.current.get(highlighted);
     if (!marker) return;
@@ -98,8 +120,16 @@ export default function OpenMap({ center, places, highlighted, onSelect, onSearc
   return (
     <>
       <div className={styles.map} ref={container} aria-label={t("Business map", "Karte der Betriebe")} />
+      {picking && (
+        <div role="status" className="search-area-pop absolute top-4 left-1/2 z-[1001] flex -translate-x-1/2 items-center gap-3 rounded-xl bg-forest px-4 py-2.5 text-sm font-medium whitespace-nowrap text-white shadow-lg">
+          <span>{t("Tap the map to pick a spot", "Auf die Karte tippen, um einen Ort zu wählen")}</span>
+          <button type="button" onClick={onCancelPick} className="rounded-md bg-white/15 px-2.5 py-1 text-xs font-semibold transition-colors hover:bg-white/25">
+            {t("Cancel", "Abbrechen")}
+          </button>
+        </div>
+      )}
       {tileError && <p role="status" className="absolute inset-x-4 bottom-6 z-[1000] rounded-lg bg-white p-3 text-sm">{t("The map couldn’t load. Select a business in the list.", "Karte nicht verfügbar. Wähle einen Betrieb aus der Liste.")}</p>}
-      {moved && (
+      {moved && !picking && (
         <button type="button" className="search-area-pop absolute top-4 left-1/2 z-[1000] inline-flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-lg bg-white px-5 text-sm font-semibold whitespace-nowrap shadow-md transition-[background-color,box-shadow,scale] duration-200 hover:bg-sage hover:shadow-lg active:scale-95" disabled={busy}
           onClick={() => {
             const { lat, lng } = map.current!.getCenter();
