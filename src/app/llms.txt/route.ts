@@ -26,6 +26,8 @@ export async function GET(request: Request) {
 - \`get_business\`: Get full public details for one listing.
 - \`research_business\`: Fetch a business's public website and contact page to extract emails, phone numbers, social profile links (Facebook, Instagram, X, TikTok, LinkedIn, YouTube, Zalo), JSON-LD \`sameAs\`, and key headings, each with its source URL and recommended outreach channel.
 - \`create_proposal\`: Create a review brief and owner message.
+- \`generate_demo\`: Generate a speculative one-page website preview under the token owner's quota (3 per minute, 10 per day by default).
+- \`draft_outreach\`: Turn a listing, optional \`research_business\` report, and optional demo link into an owner outreach draft with the best channel and recipient.
 - \`submit_business\`: Publish a missing local business under the token owner's account.
 
 ## Safety rules

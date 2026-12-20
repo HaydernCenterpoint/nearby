@@ -3,7 +3,8 @@ import Database from "better-sqlite3";
 import { mkdirSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { getD1 } from "./cloudflare-db";
-import type { BusinessDemo } from "./demo";
+import { demoInputPayload, demoPrompt, normalizeDemo, type BusinessDemo } from "./demo";
+import type { DemoLanguage } from "./demo-copy";
 import {
   COUNT_EVENTS_SQL,
   DAY_WINDOW_MS,
@@ -18,6 +19,9 @@ import type { Place } from "./places";
 
 export type SavedDemo = { id: string; place: Place; demo: BusinessDemo; createdAt: string };
 export type DemoSummary = { id: string; name: string; createdAt: string };
+export type DemoGenerationResult =
+  | { ok: true; demo: SavedDemo }
+  | { ok: false; status: number; error: string; retryAfterSeconds?: number };
 let database: Database.Database | null = null;
 
 function open() {
@@ -166,4 +170,85 @@ export async function deleteDemo(id: string, userId: string): Promise<boolean> {
     return result.meta.changes > 0;
   }
   return open().prepare("DELETE FROM business_demos WHERE id = ? AND user_id = ?").run(id, userId).changes > 0;
+}
+
+function outputText(data: unknown) {
+  const response = data as { output_text?: unknown; output?: { content?: { text?: unknown }[] }[] };
+  if (typeof response.output_text === "string") return response.output_text;
+  return response.output?.flatMap((item) => item.content ?? []).map((part) => typeof part.text === "string" ? part.text : "").join("") ?? "";
+}
+
+export async function generateBusinessDemo(
+  place: Place,
+  userId: string,
+  note?: unknown,
+  language: DemoLanguage = "en",
+): Promise<DemoGenerationResult> {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) return { ok: false, status: 503, error: "AI demo generation is not configured. Add OPENAI_API_KEY on the server." };
+
+  let quota;
+  try {
+    quota = await reserveDemoGenerationSlot(userId);
+  } catch {
+    console.error("Could not verify demo generation quota");
+    return { ok: false, status: 500, error: "Could not check your demo limit right now. Try again." };
+  }
+  if (!quota.allowed) {
+    const error = quota.reason === "minute"
+      ? `You’ve reached the limit of ${quota.limit} demos per minute. Wait a moment and try again.`
+      : `You’ve reached the daily limit of ${quota.limit} website demos. Try again later.`;
+    return { ok: false, status: 429, error, retryAfterSeconds: quota.retryAfterSeconds };
+  }
+
+  let response: Response;
+  try {
+    response = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
+        instructions: demoPrompt(language),
+        input: [{ role: "user", content: [{ type: "input_text", text: demoInputPayload(place, note) }] }],
+        text: {
+          format: {
+            type: "json_schema", name: "business_demo", strict: true,
+            schema: {
+              type: "object", additionalProperties: false,
+              required: ["headline", "intro", "cta", "ctaDetail", "services", "story", "palette", "sections", "emailSubject", "emailBody"],
+              properties: {
+                headline: { type: "string" }, intro: { type: "string" }, cta: { type: "string" }, ctaDetail: { type: "string" },
+                services: { type: "array", minItems: 2, maxItems: 4, items: { type: "object", additionalProperties: false, required: ["name", "detail"], properties: { name: { type: "string" }, detail: { type: "string" } } } },
+                story: { type: "string" }, palette: { type: "string", enum: ["sage", "terracotta", "cobalt", "ink"] },
+                sections: { type: "array", minItems: 1, maxItems: 3, items: { type: "object", additionalProperties: false, required: ["heading", "body"], properties: { heading: { type: "string" }, body: { type: "string" } } } },
+                emailSubject: { type: "string" }, emailBody: { type: "string" },
+              },
+            },
+          },
+        },
+        max_output_tokens: 1800,
+      }),
+      signal: AbortSignal.timeout(45000),
+    });
+  } catch {
+    return { ok: false, status: 502, error: "OpenAI could not be reached. Try again." };
+  }
+  if (!response.ok) {
+    console.error("OpenAI demo generation failed", response.status);
+    return {
+      ok: false,
+      status: response.status === 429 ? 429 : 502,
+      error: response.status === 429 ? "OpenAI is busy right now. Wait a moment and try again." : "OpenAI could not generate this demo.",
+    };
+  }
+  let raw: unknown;
+  try { raw = JSON.parse(outputText(await response.json())); } catch { return { ok: false, status: 502, error: "OpenAI returned an incomplete demo. Try again." }; }
+  const demo = normalizeDemo(raw, language);
+  if (!demo) return { ok: false, status: 502, error: "OpenAI returned an incomplete demo. Try again." };
+  try {
+    return { ok: true, demo: await saveDemo(place, demo, userId) };
+  } catch {
+    console.error("Could not save generated demo");
+    return { ok: false, status: 500, error: "The demo was generated but could not be saved. Try again." };
+  }
 }

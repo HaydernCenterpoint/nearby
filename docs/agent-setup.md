@@ -35,7 +35,9 @@ The agent calls `search_businesses`, then `get_business`, then `create_proposal`
 
 ## Authenticated agent access
 
-The app endpoint is `https://nearby.wilk-6dc.workers.dev/api/mcp`. It adds `submit_business` and uses the token owner's account for submissions. Create a token after signing in at `/account` under **Connect an agent**. The token is shown once.
+The app endpoint is `https://nearby.wilk-6dc.workers.dev/api/mcp`. Alongside `search_businesses`, `get_business`, and `create_proposal`, it provides `research_business`, `generate_demo`, `draft_outreach`, and `submit_business`. Create a token after signing in at `/account` under **Connect an agent**. The token is shown once.
+
+For live read-only discovery without a token, connect to `https://nearby.wilk-6dc.workers.dev/mcp` or visit `https://nearby.wilk-6dc.workers.dev/connect`.
 
 ```bash
 codex mcp add nearby --url https://nearby.wilk-6dc.workers.dev/api/mcp --bearer-token-env-var NEARBY_MCP_TOKEN

@@ -63,7 +63,7 @@ export function AgentTokens({ endpoint }: { endpoint: string }) {
         <div>
           <p className="inline-flex items-center gap-2 text-sm font-medium text-moss"><Key size={18} aria-hidden="true" />MCP plugin</p>
           <h2 id="agent-connections" className="mt-1 font-display text-2xl font-medium">Connect an agent</h2>
-          <p className="mt-2 max-w-[62ch] text-sm leading-relaxed text-secondary">Create a personal token for an MCP-compatible agent. It can search listings, research websites for emails and social links, prepare proposals, and submit a business as you. Tokens are shown once and can be revoked here. <a href="/connect" className="font-semibold text-moss underline underline-offset-4">See client setup guides</a>.</p>
+          <p className="mt-2 max-w-[62ch] text-sm leading-relaxed text-secondary">Create a personal token for an MCP-compatible agent. It can search listings, research websites for emails and social links, prepare proposals, generate demos, draft outreach, and submit a business as you. Tokens are shown once and can be revoked here. <a href="/connect" className="font-semibold text-moss underline underline-offset-4">See client setup guides</a>.</p>
         </div>
         <button type="button" onClick={() => copy(config, "config")} className="btn-quiet min-h-10 px-4 text-sm">
           {copied === "config" ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}{copied === "config" ? "Copied config" : "Copy client config"}

@@ -109,11 +109,16 @@ Nearby exposes a remote MCP server over Streamable HTTP using JSON-RPC 2.0. Sign
 }
 ```
 
-The authenticated endpoint provides four tools:
+The app also serves a public read-only MCP endpoint at `/mcp` (live OpenStreetMap search, `get_business`, and `create_proposal`), setup guides at `/connect`, and machine-readable discovery at `/.well-known/mcp.json` and `/llms.txt`.
+
+The authenticated endpoint at `/api/mcp` provides seven tools:
 
 - `search_businesses` finds listings by name, category, address, and website status.
 - `get_business` returns full public details for one listing.
+- `research_business` inspects a business's public website and contact page for emails, phone numbers, social profile links, and key headings with source URLs.
 - `create_proposal` prepares a website brief, subject line, and owner message using the existing proposal generator.
+- `generate_demo` generates a speculative one-page preview under the token owner's demo quota (3 per minute, 10 per day by default).
+- `draft_outreach` combines a listing, optional `research_business` report, and optional demo link into an outreach draft with the best channel and recipient.
 - `submit_business` adds a missing business as the token owner, using the same validation and duplicate rules as the web form.
 
 Tokens are shown once, stored as SHA-256 hashes, track their last use, and can be revoked from the account page. Set `BETTER_AUTH_URL` to the public app origin so the account page displays the production endpoint.
@@ -152,7 +157,7 @@ Map search shows business name, category, address, website, phone, rating, open 
 
 ## Before going live
 
-Local development uses SQLite on the local filesystem. The Cloudflare deployment uses D1 for auth, submissions, demos, and agent tokens. Add bot protection, per-inbox and per-IP email throttling, and a privacy policy before opening public sign-up. Run `npm run lint`, `npm run typecheck`, and `npm test` for the checks that GitHub Actions runs on pushes to `main` and `codex/*` and on pull requests. Run `npm run build` and `npm run build:cloudflare` to check both builds.
+Local development uses SQLite on the local filesystem. The Cloudflare deployment uses D1 for auth, submissions, demos, agent tokens, durable rate limits, and cached OpenStreetMap lookups. `/api/health`, `/api/research`, `/privacy`, and `/terms` are built in, and email OTP requests are rate-limited to 5 per minute per IP via D1/SQLite. Before opening public sign-up, set production secrets on `nearby-original`, add bot protection or an invite allowlist if needed, and move map tiles off the public OpenStreetMap tile server. Run `npm run lint`, `npm run typecheck`, and `npm test` for the checks that GitHub Actions runs on pushes to `main` and `codex/*` and on pull requests. Run `npm run build` and `npm run build:cloudflare` to check both builds.
 
 ## Not built yet
 

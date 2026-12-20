@@ -25,7 +25,7 @@ export async function GET(request: Request) {
           transport: "streamable-http",
           auth: "bearer",
           tokenSetupUrl: `${origin}/account`,
-          tools: ["search_businesses", "get_business", "research_business", "create_proposal", "submit_business"],
+          tools: ["search_businesses", "get_business", "research_business", "create_proposal", "generate_demo", "draft_outreach", "submit_business"],
         },
       ],
     },

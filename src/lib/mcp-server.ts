@@ -1,11 +1,30 @@
 import daNang from "./da-nang.json";
+import { DEMO_LANGUAGES, isDemoLanguage } from "./demo-copy";
+import { generateBusinessDemo } from "./demo-store";
 import { openPlace } from "./open-places";
+import { normalizePlace } from "./place-input";
 import { businessType, compareLocalPlaces, DEFAULT_CENTER, type Place, type PlaceCategory } from "./places";
 import { initialDraft, ownerMessage, projectBrief } from "./proposal";
 import { consumeRateLimit } from "./rate-limit";
-import { researchBusiness } from "./research";
+import { isSafePublicUrl, researchBusiness } from "./research";
 import { createSubmission, listPublicSubmissions } from "./submission-store";
 import { submissionToPlace } from "./submissions";
+
+const CHANNELS = new Set(["email", "contact_page", "phone", "social", "in_person"]);
+
+function appOrigin(): string {
+  return new URL(process.env.BETTER_AUTH_URL || "http://localhost:3000").origin;
+}
+
+function attributedValues(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const record = item as { value?: unknown; url?: unknown };
+    const val = typeof record.value === "string" ? record.value : typeof record.url === "string" ? record.url : "";
+    return val.trim() ? [val.trim().slice(0, 300)] : [];
+  }).slice(0, 5);
+}
 
 export const AGENT_TOOLS = [
   {
@@ -49,6 +68,46 @@ export const AGENT_TOOLS = [
         idea: { type: "string", description: "Optional proposed improvement." },
       },
       required: ["id"],
+    },
+  },
+  {
+    name: "generate_demo",
+    description: "Generate a speculative one-page website preview for a business under the token owner's quota (3 per minute, 10 per day by default). Pass a known listing id or full business fields with coordinates.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "Optional listing id." },
+        name: { type: "string", description: "Business name when not using a known id." },
+        category: { type: "string", description: "Business category." },
+        address: { type: "string", description: "Business address." },
+        lat: { type: "number", description: "Latitude." },
+        lng: { type: "number", description: "Longitude." },
+        website: { type: "string", description: "Listed website URL if any." },
+        phone: { type: "string", description: "Listed phone number if any." },
+        note: { type: "string", description: "Optional verified observation about the business or site." },
+        language: { type: "string", enum: [...DEMO_LANGUAGES], description: "Language for the demo and email draft, default 'en'." },
+      },
+    },
+  },
+  {
+    name: "draft_outreach",
+    description: "Combine a business listing, optional research_business report, and optional demo link into an owner outreach draft with subject, body, best channel, and recipient. Never sends messages automatically.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "Optional listing id." },
+        name: { type: "string", description: "Business name when not using a known id." },
+        category: { type: "string", description: "Business category." },
+        address: { type: "string", description: "Business address." },
+        website: { type: "string", description: "Listed website URL if any." },
+        phone: { type: "string", description: "Listed phone number if any." },
+        email: { type: "string", description: "Known owner/business email if any." },
+        note: { type: "string", description: "Optional verified observation." },
+        idea: { type: "string", description: "Optional proposed improvement." },
+        demoId: { type: "string", description: "Optional id returned by generate_demo." },
+        demoUrl: { type: "string", description: "Optional public demo URL to include." },
+        report: { type: "object", description: "Optional report object returned by research_business." },
+      },
     },
   },
   {
@@ -133,6 +192,87 @@ async function callTool(name: string, args: Record<string, unknown>, userId: str
       business: place, brief: projectBrief(place, draft), ownerMessage: ownerMessage(place, draft), subject: `A website idea for ${place.name}`,
     });
   }
+  if (name === "generate_demo") {
+    const id = typeof args.id === "string" ? args.id : "";
+    const listed = id ? (await allBusinesses()).find((item) => item.id === id) ?? null : null;
+    const place = listed ?? normalizePlace(args);
+    if (!place) return jsonTool({ error: "Provide a known listing id or valid business details with coordinates." }, true);
+    const language = isDemoLanguage(args.language) ? args.language : "en";
+    const result = await generateBusinessDemo(place, userId, args.note, language);
+    if (!result.ok) {
+      return jsonTool(
+        { error: result.error, ...(result.retryAfterSeconds ? { retryAfterSeconds: result.retryAfterSeconds } : {}) },
+        true,
+      );
+    }
+    return jsonTool({
+      demo: result.demo,
+      previewUrl: `${appOrigin()}/demo/${result.demo.id}`,
+      emailSubject: result.demo.demo.emailSubject,
+      emailBody: result.demo.demo.emailBody,
+    });
+  }
+  if (name === "draft_outreach") {
+    const id = typeof args.id === "string" ? args.id : "";
+    const listed = id ? (await allBusinesses()).find((item) => item.id === id) ?? null : null;
+    const place: Place | null = listed ?? (typeof args.name === "string" && args.name.trim()
+      ? {
+          id: "draft",
+          name: args.name.trim().slice(0, 120),
+          category: typeof args.category === "string" && args.category.trim() ? args.category.trim().slice(0, 80) : "Local business",
+          address: typeof args.address === "string" && args.address.trim() ? args.address.trim().slice(0, 200) : "Address not provided",
+          lat: 0,
+          lng: 0,
+          website: typeof args.website === "string" && isSafePublicUrl(args.website.trim()) ? args.website.trim() : null,
+          phone: typeof args.phone === "string" && args.phone.trim() ? args.phone.trim().slice(0, 60) : null,
+          email: typeof args.email === "string" && /^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(args.email.trim()) ? args.email.trim() : null,
+          hours: [],
+          openNow: null,
+          rating: null,
+          reviewCount: null,
+          photoName: null,
+          mapsUrl: `${appOrigin()}/map`,
+        }
+      : null);
+    if (!place) return jsonTool({ error: "Provide a known listing id or a business name." }, true);
+
+    const draft = initialDraft(place);
+    if (typeof args.note === "string") draft.note = args.note.trim().slice(0, 450);
+    if (typeof args.idea === "string" && args.idea.trim()) draft.idea = args.idea.trim().slice(0, 700);
+
+    const rawDemoId = typeof args.demoId === "string" && /^[A-Za-z0-9_-]{8,40}$/.test(args.demoId.trim()) ? args.demoId.trim() : "";
+    const rawDemoUrl = typeof args.demoUrl === "string" ? args.demoUrl.trim() : "";
+    const safeDemoUrl = rawDemoId
+      ? `${appOrigin()}/demo/${rawDemoId}`
+      : rawDemoUrl.startsWith(`${appOrigin()}/demo/`) || isSafePublicUrl(rawDemoUrl)
+        ? rawDemoUrl
+        : null;
+
+    const report = args.report && typeof args.report === "object" && !Array.isArray(args.report) ? args.report as Record<string, unknown> : null;
+    const emails = [...new Set([...attributedValues(report?.emails), ...(place.email ? [place.email] : [])])];
+    const contactPages = attributedValues(report?.contactPages);
+    const phones = [...new Set([...attributedValues(report?.phones), ...(place.phone ? [place.phone] : [])])];
+    const socials = attributedValues(report?.socials);
+    const reportedChannel = typeof report?.recommendedChannel === "string" && CHANNELS.has(report.recommendedChannel) ? report.recommendedChannel : null;
+    const reportedTarget = typeof report?.recommendedTarget === "string" && report.recommendedTarget.trim() ? report.recommendedTarget.trim().slice(0, 300) : null;
+
+    const channel = reportedChannel
+      ?? (emails[0] ? "email" : contactPages[0] ? "contact_page" : phones[0] ? "phone" : socials[0] ? "social" : "in_person");
+    const recipient = reportedTarget
+      ?? (channel === "email" ? emails[0] : channel === "contact_page" ? contactPages[0] : channel === "phone" ? phones[0] : channel === "social" ? socials[0] : null)
+      ?? null;
+    const baseBody = ownerMessage(place, draft);
+    const body = safeDemoUrl ? `${baseBody}\n\nPreview link: ${safeDemoUrl}` : baseBody;
+
+    return jsonTool({
+      channel,
+      recipient,
+      subject: `A website idea for ${place.name}`,
+      body,
+      alternatives: { emails, contactPages, phones, socials },
+      note: "Nearby never sends messages automatically. Review this draft and send it from your own client.",
+    });
+  }
   if (name === "submit_business") {
     const result = await createSubmission(userId, args);
     if (!result.ok) return jsonTool({ error: result.error }, true);
@@ -153,7 +293,7 @@ async function handleOne(request: RpcRequest, userId: string): Promise<{ respons
       protocolVersion: typeof params.protocolVersion === "string" ? params.protocolVersion : "2025-06-18",
       capabilities: { tools: {} },
       serverInfo: { name: "nearby", version: "1.0.0" },
-      instructions: "Search local business listings, research public websites for emails and social profiles, prepare a website proposal, or add a missing business. Verify observations before sending a proposal.",
+      instructions: "Recommended workflow: search_businesses, research_business, create_proposal, generate_demo, then draft_outreach. Use submit_business to add a missing listing. Verify observations before contacting an owner; Nearby never sends messages automatically.",
     });
   }
   if (request.method === "notifications/initialized" || request.method === "notifications/cancelled") return { notification: true };

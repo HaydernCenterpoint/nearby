@@ -28,7 +28,8 @@ async function main() {
   `);
   existing.close();
   process.env.DATABASE_PATH = existing.name;
-  const { deleteDemo, getDemo, listUserDemos, reserveDemoGenerationSlot, saveDemo } = await import("../src/lib/demo-store");
+  const { deleteDemo, generateBusinessDemo, getDemo, listUserDemos, reserveDemoGenerationSlot, saveDemo } = await import("../src/lib/demo-store");
+  const { handleMcpPayload } = await import("../src/lib/mcp-server");
 
   const place = normalizePlace({ id: "test-cafe", name: "Lan’s Corner Cafe", category: "Coffee", address: "1 Main Street", lat: 16.067, lng: 108.221, website: "https://example.com", hours: ["Mo-Su 07:00-19:00"] });
   assert.ok(place);
@@ -152,6 +153,79 @@ async function main() {
   assert.equal(reserve("e6", "user-a", t0 + 62_000), false);
   assert.equal(reserve("e7", "user-a", t0 + DAY_WINDOW_MS + 1_000), true);
   db.close();
+
+  // Shared demo generation helper and MCP workflow tools.
+  const savedKey = process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  const unconfigured = await generateBusinessDemo(place, "user-no-key", "No menu link", "en");
+  assert.equal(unconfigured.ok, false);
+  if (!unconfigured.ok) assert.equal(unconfigured.status, 503);
+
+  const initRes = await handleMcpPayload({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }, "user-mcp");
+  const initBody = initRes.body as { result: { instructions: string } };
+  assert.match(initBody.result.instructions, /generate_demo/);
+  assert.match(initBody.result.instructions, /draft_outreach/);
+
+  const listRes = await handleMcpPayload({ jsonrpc: "2.0", id: 2, method: "tools/list" }, "user-mcp");
+  const toolNames = (listRes.body as { result: { tools: { name: string }[] } }).result.tools.map((tool) => tool.name);
+  assert.ok(toolNames.includes("generate_demo"));
+  assert.ok(toolNames.includes("draft_outreach"));
+
+  const outreachRes = await handleMcpPayload({
+    jsonrpc: "2.0",
+    id: 3,
+    method: "tools/call",
+    params: {
+      name: "draft_outreach",
+      arguments: {
+        name: "Lan Coffee",
+        category: "Coffee",
+        demoId: "abcdefgh1234",
+        report: {
+          recommendedChannel: "email",
+          recommendedTarget: "hi@lancoffee.vn",
+          emails: [{ value: "hi@lancoffee.vn", sourceUrl: "https://lancoffee.vn/contact" }],
+          socials: [{ platform: "Instagram", url: "https://instagram.com/lancoffee", sourceUrl: "https://lancoffee.vn" }],
+        },
+      },
+    },
+  }, "user-mcp");
+  const outreach = (outreachRes.body as { result: { structuredContent: { channel: string; recipient: string; body: string; alternatives: { emails: string[]; socials: string[] } } } }).result.structuredContent;
+  assert.equal(outreach.channel, "email");
+  assert.equal(outreach.recipient, "hi@lancoffee.vn");
+  assert.match(outreach.body, /\/demo\/abcdefgh1234/);
+  assert.deepEqual(outreach.alternatives.emails, ["hi@lancoffee.vn"]);
+  assert.deepEqual(outreach.alternatives.socials, ["https://instagram.com/lancoffee"]);
+
+  const unsafeDemoOutreach = await handleMcpPayload({
+    jsonrpc: "2.0",
+    id: 4,
+    method: "tools/call",
+    params: { name: "draft_outreach", arguments: { name: "Lan Coffee", demoUrl: "javascript:alert(1)" } },
+  }, "user-mcp");
+  const unsafeBody = (unsafeDemoOutreach.body as { result: { structuredContent: { channel: string; body: string } } }).result.structuredContent;
+  assert.equal(unsafeBody.channel, "in_person");
+  assert.ok(!unsafeBody.body.includes("javascript:"));
+
+  const originalFetch = globalThis.fetch;
+  process.env.OPENAI_API_KEY = "test-key";
+  globalThis.fetch = async () => new Response(JSON.stringify({ output_text: JSON.stringify(raw) }), { status: 200, headers: { "Content-Type": "application/json" } });
+  try {
+    const mcpDemoRes = await handleMcpPayload({
+      jsonrpc: "2.0",
+      id: 5,
+      method: "tools/call",
+      params: { name: "generate_demo", arguments: { ...place, note: "Clearer hours", language: "en" } },
+    }, "user-mcp-gen");
+    const mcpDemo = (mcpDemoRes.body as { result: { isError?: boolean; structuredContent: { previewUrl: string; demo: { id: string } } } }).result;
+    assert.ok(!mcpDemo.isError);
+    assert.match(mcpDemo.structuredContent.previewUrl, new RegExp(`/demo/${mcpDemo.structuredContent.demo.id}$`));
+    assert.equal(await deleteDemo(mcpDemo.structuredContent.demo.id, "user-mcp-gen"), true);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (savedKey === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = savedKey;
+  }
 
   console.log("Demo prompt, validation, demo store, place input and quota checks passed.");
 }
