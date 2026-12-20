@@ -8,7 +8,7 @@ import { authClient } from "@/lib/auth-client";
 
 const inputClass = "min-h-12 w-full rounded-lg border border-ink/20 bg-white px-4 text-base text-ink placeholder:text-muted focus:border-moss focus:outline-none focus:ring-2 focus:ring-moss/25 disabled:opacity-60";
 
-export function SignInForm({ googleEnabled, destination = "/account" }: { googleEnabled: boolean; destination?: string }) {
+export function SignInForm({ googleEnabled, emailEnabled = true, destination = "/account" }: { googleEnabled: boolean; emailEnabled?: boolean; destination?: string }) {
   const { t } = useEdition();
   const router = useRouter();
   const [step, setStep] = useState<"email" | "code">("email");
@@ -46,7 +46,11 @@ export function SignInForm({ googleEnabled, destination = "/account" }: { google
     const { error: sendError } = await authClient.emailOtp.sendVerificationOtp({ email: trimmed, type: "sign-in" });
     setBusy(null);
     if (sendError) {
-      setError(t("We could not send a code right now. Please try again in a minute.", "Der Code konnte nicht gesendet werden. Versuche es in einer Minute erneut."));
+      setError(
+        sendError.status === 503 || sendError.code === "EMAIL_NOT_CONFIGURED"
+          ? t("Email sign-in is not connected on this server yet. Add RESEND_API_KEY to send 6-digit codes.", "Die E-Mail-Anmeldung ist noch nicht verbunden. Füge RESEND_API_KEY hinzu, um Codes zu senden.")
+          : t("We could not send a code right now. Please try again in a minute.", "Der Code konnte nicht gesendet werden. Versuche es in einer Minute erneut."),
+      );
       return;
     }
     setEmail(trimmed);
@@ -121,14 +125,19 @@ export function SignInForm({ googleEnabled, destination = "/account" }: { google
                 required
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                disabled={busy !== null}
+                disabled={busy !== null || !emailEnabled}
                 aria-invalid={error ? true : undefined}
-                aria-describedby={error ? "auth-error" : undefined}
+                aria-describedby={!emailEnabled ? "email-not-ready" : error ? "auth-error" : undefined}
                 className={`${inputClass} pr-4 pl-12`}
               />
             </div>
+            {!emailEnabled && (
+              <p id="email-not-ready" className="mt-3 rounded-lg bg-sand px-3 py-2 text-sm leading-relaxed text-ink">
+                {t("Email sign-in is not connected yet on this server, so no code can be sent right now. Add RESEND_API_KEY in Cloudflare Workers to turn it on. You can still use the map and AI plugin without signing in.", "Die E-Mail-Anmeldung ist auf diesem Server noch nicht verbunden. Füge RESEND_API_KEY in Cloudflare Workers hinzu. Karte und KI-Plugin funktionieren auch ohne Anmeldung.")}
+              </p>
+            )}
             {error && <p id="auth-error" role="alert" className="mt-3 text-sm font-medium text-red-700">{error}</p>}
-            <button type="submit" disabled={busy !== null} className="btn-primary mt-5 w-full disabled:cursor-not-allowed disabled:opacity-65">
+            <button type="submit" disabled={busy !== null || !emailEnabled} className="btn-primary mt-5 w-full disabled:cursor-not-allowed disabled:opacity-65">
               {busy === "send" ? <CircleNotch size={18} className="animate-spin" aria-hidden="true" /> : null}
               {busy === "send" ? t("Sending code", "Code wird gesendet") : t("Email me a code", "Code per E-Mail senden")}
               {busy !== "send" && <ArrowRight size={18} aria-hidden="true" />}
