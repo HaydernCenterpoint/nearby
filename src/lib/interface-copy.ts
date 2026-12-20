@@ -11,6 +11,7 @@ const labels: Record<string, Row> = {
   "Sign in": ["Connexion","Iniciar sesión","Đăng nhập","साइन इन","เข้าสู่ระบบ"],
   "Your account": ["Votre compte","Tu cuenta","Tài khoản","आपका खाता","บัญชีของคุณ"],
   "Explore the map": ["Voir la carte","Abrir mapa","Mở bản đồ","नक्शा देखें","เปิดแผนที่"],
+  "Find a business": ["Trouver un commerce","Buscar un negocio","Tìm doanh nghiệp","कारोबार खोजें","ค้นหาธุรกิจ"],
   "Create an account": ["Créer un compte","Crear cuenta","Tạo tài khoản","खाता बनाएँ","สร้างบัญชี"],
   "Choose your edition": ["Langue et région","Idioma y región","Ngôn ngữ và khu vực","भाषा और क्षेत्र","ภาษาและภูมิภาค"],
   "Current": ["Actuel","Actual","Đang chọn","वर्तमान","ปัจจุบัน"],
