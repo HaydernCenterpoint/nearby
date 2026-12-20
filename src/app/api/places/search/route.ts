@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { findArea, isPosition, nearbyBusinesses } from "@/lib/open-places";
 import { placeResultToPlace, searchRadius, type PlaceSearchResult } from "@/lib/places";
+import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
 
 const FIELD_MASK = [
   "places.id",
@@ -33,30 +34,23 @@ const NEARBY_TYPES = [
   "shoe_store",
 ];
 
-function errorResponse(message: string, status: number) {
-  return NextResponse.json({ error: message }, { status });
-}
-
-const requestsByClient = new Map<string, { count: number; resetAt: number }>();
-
-function isRateLimited(client: string) {
-  const now = Date.now();
-  if (requestsByClient.size > 5000) {
-    for (const [key, entry] of requestsByClient) if (entry.resetAt <= now) requestsByClient.delete(key);
-  }
-  const entry = requestsByClient.get(client);
-  if (!entry || entry.resetAt <= now) {
-    requestsByClient.set(client, { count: 1, resetAt: now + 60_000 });
-    return false;
-  }
-  entry.count += 1;
-  return entry.count > 30;
+function errorResponse(message: string, status: number, extraHeaders?: Record<string, string>) {
+  return NextResponse.json({ error: message }, { status, headers: { "Cache-Control": "no-store", ...extraHeaders } });
 }
 
 export async function POST(request: Request) {
   const apiKey = process.env.GOOGLE_MAPS_SERVER_API_KEY;
-  const client = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
-  if (isRateLimited(client)) return errorResponse("Too many searches in a short time. Wait a minute and try again.", 429);
+  const limit = await consumeRateLimit({
+    bucket: "places_search",
+    key: clientIp(request),
+    limit: 30,
+    windowMs: 60_000,
+  });
+  if (!limit.allowed) {
+    return errorResponse("Too many searches in a short time. Wait a minute and try again.", 429, {
+      "Retry-After": String(limit.retryAfterSeconds),
+    });
+  }
 
   let body: { provider?: unknown; area?: unknown; category?: unknown; query?: unknown; lat?: unknown; lng?: unknown; radius?: unknown };
   try {

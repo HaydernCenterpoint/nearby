@@ -1,0 +1,39 @@
+import { connection, NextResponse } from "next/server";
+
+export async function GET(request: Request) {
+  await connection();
+  const origin = new URL(process.env.BETTER_AUTH_URL || request.url).origin;
+  const body = `# Nearby
+
+> Find local businesses near any location, discover their website and public contact/social channels, and draft website improvement proposals.
+
+## Connect an AI agent (MCP)
+
+- Public read-only server (no auth required): ${origin}/mcp
+- Authenticated server (personal bearer token from ${origin}/account): ${origin}/api/mcp
+- Human setup guide: ${origin}/connect
+- Machine-readable manifest: ${origin}/.well-known/mcp.json
+
+## Public tools (${origin}/mcp)
+
+- \`find_businesses\`: Search live OpenStreetMap listings by city/neighborhood (\`area\`) or coordinates (\`lat\`, \`lng\`, \`radius\`), plus community submissions and the Đà Nẵng sample set. Filter by \`category\`, \`website\` (\`any\`|\`listed\`|\`missing\`), and \`query\`.
+- \`get_business\`: Return full public details for a community or bundled listing by \`id\`.
+- \`create_proposal\`: Build a website review brief and respectful owner outreach draft from a listing \`id\` or supplied business details.
+
+## Authenticated tools (${origin}/api/mcp)
+
+- \`search_businesses\`: Search community and bundled listings.
+- \`get_business\`: Get full public details for one listing.
+- \`research_business\`: Fetch a business's public website and contact page to extract emails, phone numbers, social profile links (Facebook, Instagram, X, TikTok, LinkedIn, YouTube, Zalo), JSON-LD \`sameAs\`, and key headings, each with its source URL and recommended outreach channel.
+- \`create_proposal\`: Create a review brief and owner message.
+- \`submit_business\`: Publish a missing local business under the token owner's account.
+
+## Safety rules
+
+- Never claim a speculative demo is an official website approved by the business.
+- Verify observations before drafting outreach. Nearby never sends emails on the user's behalf.
+`;
+  return new NextResponse(body, {
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" },
+  });
+}

@@ -13,6 +13,8 @@ function jsonRequest(body: unknown, headers: Record<string, string> = {}) {
 }
 
 async function main() {
+  process.env.DATABASE_PATH = ":memory:";
+  process.env.NEARBY_DISABLE_CACHE = "1";
   const normalized = placeResultToPlace({
     id: "place-1",
     displayName: { text: "Corner Cafe" },

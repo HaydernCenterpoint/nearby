@@ -1,10 +1,11 @@
 import { useEdition } from "@/components/edition";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowSquareOut, CircleNotch, ClipboardText, Copy, EnvelopeSimple, Globe, MapPin, Phone, Printer, Sparkle, X } from "@phosphor-icons/react";
+import { ArrowSquareOut, CircleNotch, ClipboardText, Copy, EnvelopeSimple, Globe, MagnifyingGlass, MapPin, Phone, Printer, Sparkle, X } from "@phosphor-icons/react";
 import { initialDraft, ownerMessage, projectBrief, type Draft } from "@/lib/proposal";
 import { DEMO_LANGUAGE_NAMES, DEMO_LANGUAGES, editionLanguage, type DemoLanguage } from "@/lib/demo-copy";
 import { categoryName, type Place } from "@/lib/places";
+import type { ResearchReport } from "@/lib/research";
 
 export type { Draft } from "@/lib/proposal";
 
@@ -28,12 +29,17 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
   const [demoError, setDemoError] = useState("");
   const [signInRequired, setSignInRequired] = useState(false);
   const [language, setLanguage] = useState<DemoLanguage>(() => editionLanguage(edition));
+  const [research, setResearch] = useState<ResearchReport | null>(null);
+  const [researching, setResearching] = useState(false);
+  const [researchError, setResearchError] = useState("");
+  const [researchNeedsSignIn, setResearchNeedsSignIn] = useState(false);
+  const recipientEmail = place.email || research?.emails[0]?.value || "";
   const suggested = ownerMessage(place, draft, de);
   const message = draft.message ?? suggested;
   const subject = t(`A website idea for ${place.name}`, `Eine Website-Idee für ${place.name}`);
-  const email = `mailto:${place.email || ""}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+  const email = `mailto:${recipientEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
   const demoMessage = demo ? `${demo.emailBody}\n\nOpen the preview: ${typeof window === "undefined" ? "/demo/" : window.location.origin + "/demo/"}${demo.id}` : "";
-  const demoEmail = demo ? `mailto:${place.email || ""}?subject=${encodeURIComponent(demo.emailSubject)}&body=${encodeURIComponent(demoMessage)}` : email;
+  const demoEmail = demo ? `mailto:${recipientEmail}?subject=${encodeURIComponent(demo.emailSubject)}&body=${encodeURIComponent(demoMessage)}` : email;
 
   useEffect(() => {
     const element = dialog.current!;
@@ -55,6 +61,30 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
     } catch {
       setManualCopy(value);
       setFeedback(t("Select the text below and copy it manually.", "Markiere und kopiere den folgenden Text manuell."));
+    }
+  }
+
+  async function runResearch() {
+    setResearching(true);
+    setResearchError("");
+    setResearchNeedsSignIn(false);
+    try {
+      const response = await fetch("/api/research", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(place),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setResearchNeedsSignIn(response.status === 401);
+        setResearchError(data.error || "Couldn’t research this business.");
+        return;
+      }
+      setResearch(data.report);
+    } catch {
+      setResearchError("Couldn’t reach Nearby. Check your connection and try again.");
+    } finally {
+      setResearching(false);
     }
   }
 
@@ -103,6 +133,32 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
             {place.phone && <a href={`tel:${place.phone.replace(/[^+\d]/g, "")}`}><Phone size={18} aria-hidden="true" />{place.phone}</a>}
             {place.email && <span className="flex items-center gap-2 wrap-anywhere"><EnvelopeSimple size={18} aria-hidden="true" />{place.email}</span>}
             {place.hours.length > 0 && <details className="w-full text-secondary"><summary className="cursor-pointer py-1">{t("Opening hours", "Öffnungszeiten")}</summary>{place.hours.map((line) => <p key={line} className="mt-1 wrap-anywhere">{line}</p>)}</details>}
+            <button type="button" onClick={runResearch} disabled={researching} className="mt-2 inline-flex min-h-9 items-center gap-2 rounded-lg bg-mist px-3 text-xs font-semibold text-moss hover:bg-sage disabled:opacity-60">
+              {researching ? <CircleNotch size={16} className="animate-spin" aria-hidden="true" /> : <MagnifyingGlass size={16} aria-hidden="true" />}
+              {researching ? t("Checking website & contacts…", "Prüfe Website & Kontakte…") : t("Find contacts & social links", "Kontakte & Social Links finden")}
+            </button>
+            {researchNeedsSignIn ? (
+              <p role="alert" className="mt-1 text-xs text-secondary">{t("Sign in to research this business.", "Melde dich an, um diesen Betrieb zu prüfen.")} <Link href="/sign-in?next=/map" className="font-semibold text-moss underline underline-offset-4">{t("Sign in", "Anmelden")}</Link></p>
+            ) : researchError ? (
+              <p role="alert" className="mt-1 text-xs text-red-700">{researchError}</p>
+            ) : null}
+            {research && (
+              <div className="mt-2 w-full rounded-xl bg-mist p-3 text-xs leading-relaxed text-secondary">
+                <p className="font-semibold text-ink">{t("Recommended channel:", "Empfohlener Kanal:")} <span className="capitalize">{research.recommendedChannel.replace("_", " ")}</span></p>
+                {research.summary && <p className="mt-1">{research.summary}</p>}
+                {research.emails.length > 0 && <p className="mt-1.5 wrap-anywhere"><strong className="text-ink">Email:</strong> {research.emails.map((item) => item.value).join(", ")}</p>}
+                {research.socials.length > 0 && (
+                  <div className="mt-1.5 flex flex-wrap gap-2">
+                    {research.socials.map((item) => (
+                      <a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer nofollow" className="rounded-md bg-white px-2 py-0.5 text-xs font-semibold text-moss underline-offset-2 hover:underline">
+                        {item.platform}
+                      </a>
+                    ))}
+                  </div>
+                )}
+                {research.warnings.map((warning) => <p key={warning} className="mt-1 text-muted">{warning}</p>)}
+              </div>
+            )}
           </div>
           <h3 className="mt-5 font-display text-xl font-semibold tracking-tight">{place.website ? t("Review the website", "Website prüfen") : t("Plan a first website", "Erste Website planen")}</h3>
           <p className="mt-1 text-sm leading-relaxed text-secondary">
@@ -145,7 +201,7 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
             <button type="button" disabled={!(demo ? demoMessage : message).trim()} className="btn-primary min-h-11 px-4 text-sm disabled:opacity-50" onClick={() => copy(demo ? demoMessage : message, "Message")}><Copy size={18} aria-hidden="true" />{t("Copy message", "Nachricht kopieren")}</button>
             {(demo ? demoMessage : message).trim() && <a href={demoEmail} className="btn-quiet min-h-11 px-4 text-sm"><EnvelopeSimple size={18} aria-hidden="true" />{t("Open email app", "E-Mail-App öffnen")}</a>}
           </div>
-          <p className="mt-3 text-xs leading-relaxed text-muted">{!place.email && t("Add the recipient in your email app. ", "Füge den Empfänger in deiner E-Mail-App hinzu. ")}{t("Drafts last until you leave this map.", "Entwürfe bleiben erhalten, bis du die Karte verlässt.")}</p>
+          <p className="mt-3 text-xs leading-relaxed text-muted">{!recipientEmail && t("Add the recipient in your email app. ", "Füge den Empfänger in deiner E-Mail-App hinzu. ")}{t("Drafts last until you leave this map.", "Entwürfe bleiben erhalten, bis du die Karte verlässt.")}</p>
         </div>
       </div>
       <div role="status" className="sticky bottom-0 bg-forest px-5 py-3 text-sm font-medium text-white empty:hidden print:hidden">

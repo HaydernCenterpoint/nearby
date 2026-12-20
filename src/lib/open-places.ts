@@ -1,6 +1,9 @@
 import { DEFAULT_AREA, DEFAULT_CENTER, distanceMeters, formatCategory, safeWebUrl, type Place, type Position } from "./places";
+import { getCache, setCache } from "./rate-limit";
 
-const headers = { "User-Agent": "Nearby/0.1 (local business map; Next.js)", Accept: "application/json" };
+const headers = { "User-Agent": "Nearby/1.0 (+https://nearby.wilk-6dc.workers.dev)", Accept: "application/json" };
+const GEOCODE_CACHE_TTL_MS = 30 * 86_400_000;
+const OVERPASS_CACHE_TTL_MS = 6 * 3_600_000;
 type SearchHit = {
   osm_id: number;
   osm_type: string;
@@ -25,6 +28,8 @@ async function lookup(params: Record<string, string>): Promise<SearchHit[]> {
   const key = new URLSearchParams({ ...params, format: "jsonv2" }).toString();
   const cached = lookups.get(key);
   if (cached && cached.expires > Date.now()) return cached.hits;
+  const persistent = await getCache<SearchHit[]>(`nom:${key}`);
+  if (persistent) return persistent;
 
   // Nominatim permits one request per second across the app.
   if (Date.now() < nextLookup) throw new Error("Busy");
@@ -37,6 +42,7 @@ async function lookup(params: Record<string, string>): Promise<SearchHit[]> {
   if (!Array.isArray(hits)) throw new Error("Invalid geocoder response");
   if (lookups.size >= 100) lookups.delete(lookups.keys().next().value!);
   lookups.set(key, { hits, expires: Date.now() + 3_600_000 });
+  await setCache(`nom:${key}`, hits, GEOCODE_CACHE_TTL_MS);
   return hits;
 }
 
@@ -100,7 +106,13 @@ function region({ lat, lng }: Position) {
 }
 
 async function fetchBusinesses(center: Position, radius: number) {
-  const around = `(around:${radius},${center.lat.toFixed(3)},${center.lng.toFixed(3)})`;
+  const latKey = center.lat.toFixed(3);
+  const lngKey = center.lng.toFixed(3);
+  const cacheKey = `ovp:${radius}:${latKey}:${lngKey}`;
+  const cached = await getCache<Place[]>(cacheKey);
+  if (cached) return cached.filter((place) => distanceMeters(center, place) <= radius);
+
+  const around = `(around:${radius},${latKey},${lngKey})`;
   const query = `[out:json][timeout:12];(
     nw${around}[name][shop][shop!~"^(no|vacant|closed)$"];
     nw${around}[name][amenity~"^(restaurant|cafe|fast_food|bar|pub|ice_cream|dentist|clinic|pharmacy|veterinary|car_rental|car_wash)$"];
@@ -113,7 +125,9 @@ async function fetchBusinesses(center: Position, radius: number) {
   const data = await response.json();
   if (!Array.isArray(data.elements) || data.remark) throw new Error("Incomplete business search");
   const places: Place[] = data.elements.map(openPlace).filter(Boolean);
-  return places.filter((place) => distanceMeters(center, place) <= radius);
+  const filtered = places.filter((place) => distanceMeters(center, place) <= radius);
+  if (filtered.length) await setCache(cacheKey, filtered, OVERPASS_CACHE_TTL_MS);
+  return filtered;
 }
 
 // When the regional mirror is busy, use a single bounded name or category search.

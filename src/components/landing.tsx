@@ -419,7 +419,10 @@ export function Landing({ children }: { children: ReactNode }) {
         <p>{c.footerTagline}</p>
         <nav aria-label={t("Footer links", "Fußzeilen-Links")}>
           <Link href="/map">{t("Explore", "Entdecken")}</Link>
+          <Link href="/connect">{t("Connect AI", "KI verbinden")}</Link>
           <Link href="/#how-it-works">{t("How it works", "So geht’s")}</Link>
+          <Link href="/privacy">{t("Privacy", "Datenschutz")}</Link>
+          <Link href="/terms">{t("Terms", "Nutzungsbedingungen")}</Link>
           <Link href="/sign-in">{t("Sign in", "Anmelden")}</Link>
         </nav>
       </footer>

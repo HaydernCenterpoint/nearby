@@ -2,6 +2,8 @@ import daNang from "./da-nang.json";
 import { openPlace } from "./open-places";
 import { businessType, compareLocalPlaces, DEFAULT_CENTER, type Place, type PlaceCategory } from "./places";
 import { initialDraft, ownerMessage, projectBrief } from "./proposal";
+import { consumeRateLimit } from "./rate-limit";
+import { researchBusiness } from "./research";
 import { createSubmission, listPublicSubmissions } from "./submission-store";
 import { submissionToPlace } from "./submissions";
 
@@ -23,6 +25,18 @@ export const AGENT_TOOLS = [
     name: "get_business",
     description: "Get full public details for one business by its listing id.",
     inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] },
+  },
+  {
+    name: "research_business",
+    description: "Inspect a business's public website and contact page to discover emails, phone numbers, social profile links (Facebook, Instagram, X, TikTok, LinkedIn, YouTube, Zalo), key headings, and the best outreach channel with source URLs. Pass either a listing id or a name + website URL.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "Optional listing id." },
+        name: { type: "string", description: "Business name when researching a website URL directly." },
+        website: { type: "string", description: "Public http/https website URL to inspect." },
+      },
+    },
   },
   {
     name: "create_proposal",
@@ -90,6 +104,24 @@ async function callTool(name: string, args: Record<string, unknown>, userId: str
     const place = (await allBusinesses()).find((item) => item.id === id);
     return place ? jsonTool(place) : jsonTool({ error: "Business not found." }, true);
   }
+  if (name === "research_business") {
+    const limit = await consumeRateLimit({ bucket: "research", key: userId, limit: 20, windowMs: 86_400_000 });
+    if (!limit.allowed) return jsonTool({ error: "Daily research limit (20) reached. Try again later." }, true);
+    const id = typeof args.id === "string" ? args.id : "";
+    const listed = id ? (await allBusinesses()).find((item) => item.id === id) ?? null : null;
+    const target = listed ?? (typeof args.name === "string" && args.name.trim()
+      ? {
+          name: args.name.trim().slice(0, 120),
+          category: "Local business",
+          website: typeof args.website === "string" ? args.website.trim().slice(0, 500) : null,
+          phone: null,
+          email: null,
+          mapsUrl: typeof args.website === "string" ? args.website.trim().slice(0, 500) : "https://nearby.wilk-6dc.workers.dev/map",
+        }
+      : null);
+    if (!target) return jsonTool({ error: "Provide a known listing id or a business name." }, true);
+    return jsonTool(await researchBusiness(target));
+  }
   if (name === "create_proposal") {
     const id = typeof args.id === "string" ? args.id : "";
     const place = (await allBusinesses()).find((item) => item.id === id);
@@ -120,8 +152,8 @@ async function handleOne(request: RpcRequest, userId: string): Promise<{ respons
     return respond({
       protocolVersion: typeof params.protocolVersion === "string" ? params.protocolVersion : "2025-06-18",
       capabilities: { tools: {} },
-      serverInfo: { name: "nearby", version: "0.2.0" },
-      instructions: "Search public local business listings, review a business, prepare a website proposal, or add a missing business. Verify observations before sending a proposal.",
+      serverInfo: { name: "nearby", version: "1.0.0" },
+      instructions: "Search local business listings, research public websites for emails and social profiles, prepare a website proposal, or add a missing business. Verify observations before sending a proposal.",
     });
   }
   if (request.method === "notifications/initialized" || request.method === "notifications/cancelled") return { notification: true };
