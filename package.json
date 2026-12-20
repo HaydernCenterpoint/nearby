@@ -15,13 +15,14 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "npm run test:places && npm run test:submissions && npm run test:demos && npm run test:editions && npm run test:agent",
+    "test": "npm run test:places && npm run test:submissions && npm run test:demos && npm run test:editions && npm run test:agent && npm run test:audit",
     "test:places": "tsx scripts/check-places.ts",
     "test:submissions": "tsx scripts/check-submissions.ts",
     "test:demos": "tsx --conditions=react-server scripts/check-demos.ts",
     "test:editions": "tsx scripts/check-editions.ts",
     "test:opportunity": "tsx scripts/check-opportunity.ts",
     "test:agent": "npm --prefix cloudflare/nearby-agent test",
+    "test:audit": "tsx scripts/check-audit.ts",
     "test:ui": "python scripts/smoke-ui.py",
     "db:migrate": "tsx scripts/migrate.ts"
   },
@@ -36,7 +37,8 @@
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "undici": "^8.14.1"
   },
   "devDependencies": {
     "@opennextjs/cloudflare": "^1.21.0",

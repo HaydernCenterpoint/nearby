@@ -5,6 +5,8 @@ import { ArrowSquareOut, CircleNotch, ClipboardText, Copy, EnvelopeSimple, Globe
 import { initialDraft, ownerMessage, projectBrief, type Draft } from "@/lib/proposal";
 import { DEMO_LANGUAGE_NAMES, DEMO_LANGUAGES, editionLanguage, type DemoLanguage } from "@/lib/demo-copy";
 import { categoryName, type Place } from "@/lib/places";
+import { SiteAuditPanel } from "./site-audit-panel";
+import type { AuditFinding } from "@/lib/site-audit";
 
 export type { Draft } from "@/lib/proposal";
 
@@ -45,6 +47,15 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
     setFeedback("");
     setManualCopy("");
     onChange({ ...draft, ...changes });
+  }
+
+  function applyAuditFinding(finding: AuditFinding) {
+    edit({
+      note: `${finding.observed} Source: ${finding.sourceUrl}`.slice(0, 450),
+      idea: finding.suggestion.slice(0, 700),
+      message: undefined,
+    });
+    setFeedback(t("Audit observation added. You can edit it before generating or messaging.", "Audit-Beobachtung übernommen. Du kannst sie vor dem Erstellen oder Versenden bearbeiten."));
   }
 
   async function copy(value: string, label: string) {
@@ -108,6 +119,7 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
           <p className="mt-1 text-sm leading-relaxed text-secondary">
             {place.website ? t("Open the site above. How easily can a customer find what they need on a phone?", "Öffne die Website. Wie leicht finden Kunden auf dem Handy, was sie suchen?") : t("Check whether they have a site elsewhere. Which customer question could a page answer?", "Prüfe, ob bereits eine Website existiert. Welche Kundenfrage könnte die Seite beantworten?")}
           </p>
+          {place.website && <SiteAuditPanel website={place.website} onApply={applyAuditFinding} />}
           <label className="mt-4 block text-sm font-semibold">{t("Your observation", "Deine Beobachtung")} <span className="font-normal text-muted">(optional)</span>
             <textarea value={draft.note} onChange={(e) => edit({ note: e.target.value })} maxLength={450} rows={2} className={field} placeholder={t("Write one sentence for the owner…", "Schreib einen Satz für den Inhaber…")} />
           </label>
