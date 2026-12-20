@@ -413,17 +413,16 @@ export function Landing({ children }: { children: ReactNode }) {
 
       <footer className="atlas-footer">
         <div className="footer-brand">
-          <span className="brand-mark" aria-hidden="true"><span className="brand-dot" /></span>
+          <img src="/nearby-logo.webp" alt="" width={28} height={28} className="size-7 rounded-[7px] object-contain" />
           <strong>nearby.</strong>
         </div>
         <p>{c.footerTagline}</p>
         <nav aria-label={t("Footer links", "Fußzeilen-Links")}>
           <Link href="/map">{t("Explore", "Entdecken")}</Link>
-          <Link href="/connect">{t("Connect AI", "KI verbinden")}</Link>
+          <Link href="/connect">{t("AI plugin", "KI-Plugin")}</Link>
           <Link href="/#how-it-works">{t("How it works", "So geht’s")}</Link>
           <Link href="/privacy">{t("Privacy", "Datenschutz")}</Link>
           <Link href="/terms">{t("Terms", "Nutzungsbedingungen")}</Link>
-          <Link href="/sign-in">{t("Sign in", "Anmelden")}</Link>
         </nav>
       </footer>
     </div>

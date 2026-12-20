@@ -1,23 +1,18 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
 import { normalizePlace } from "@/lib/place-input";
-import { consumeRateLimit } from "@/lib/rate-limit";
+import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
 import { researchBusiness } from "@/lib/research";
 
 export async function POST(request: Request) {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return NextResponse.json({ error: "Sign in to research a business." }, { status: 401 });
-
   const limit = await consumeRateLimit({
-    bucket: "research",
-    key: session.user.id,
+    bucket: "research_ip",
+    key: clientIp(request),
     limit: 20,
-    windowMs: 86_400_000,
+    windowMs: 3_600_000,
   });
   if (!limit.allowed) {
     return NextResponse.json(
-      { error: "You’ve reached the daily limit of 20 business lookups. Try again tomorrow." },
+      { error: "Rate limit reached (20 website lookups per hour). Try again later." },
       { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
     );
   }
@@ -42,3 +37,4 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Could not research this business right now." }, { status: 502 });
   }
 }
+

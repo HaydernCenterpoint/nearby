@@ -170,7 +170,7 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
               {researching ? t("Checking website & contacts…", "Prüfe Website & Kontakte…") : t("Find contacts & social links", "Kontakte & Social Links finden")}
             </button>
             {researchNeedsSignIn ? (
-              <p role="alert" className="mt-1 text-xs text-secondary">{t("Sign in to research this business.", "Melde dich an, um diesen Betrieb zu prüfen.")} <Link href="/sign-in?next=/map" className="font-semibold text-moss underline underline-offset-4">{t("Sign in", "Anmelden")}</Link></p>
+              <p role="alert" className="mt-1 text-xs text-red-700">{researchError}</p>
             ) : researchError ? (
               <p role="alert" className="mt-1 text-xs text-red-700">{researchError}</p>
             ) : null}

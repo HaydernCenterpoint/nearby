@@ -4,8 +4,21 @@ import { findArea, isPosition, nearbyBusinesses, openPlace } from "@/lib/open-pl
 import { businessType, compareLocalPlaces, DEFAULT_CENTER, recommendPlaces, searchRadius, verifyBusiness, type Place, type PlaceCategory } from "@/lib/places";
 import { initialDraft, ownerMessage, projectBrief } from "@/lib/proposal";
 import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
+import { isSafePublicUrl, researchBusiness } from "@/lib/research";
 import { listPublicSubmissions } from "@/lib/submission-store";
 import { submissionToPlace } from "@/lib/submissions";
+
+const CHANNELS = new Set(["email", "contact_page", "phone", "social", "in_person"]);
+
+function attributedValues(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const record = item as { value?: unknown; url?: unknown };
+    const val = typeof record.value === "string" ? record.value : typeof record.url === "string" ? record.url : "";
+    return val.trim() ? [val.trim().slice(0, 300)] : [];
+  }).slice(0, 5);
+}
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -60,6 +73,20 @@ const PUBLIC_TOOLS = [
     },
   },
   {
+    name: "research_business",
+    description: "Inspect a business public website and contact page to discover verified emails, phone numbers, social links, headings, and the best outreach channel with source URLs. No sign-in required (rate limited per IP).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "Optional listing id." },
+        name: { type: "string", description: "Business name when researching a website URL directly." },
+        website: { type: "string", description: "Public http/https website URL to inspect." },
+        phone: { type: "string", description: "Optional listed phone." },
+        email: { type: "string", description: "Optional listed email." },
+      },
+    },
+  },
+  {
     name: "create_proposal",
     description: "Create a website review brief and respectful outreach draft for a local business. Pass either an existing listing id or business details returned by find_businesses.",
     inputSchema: {
@@ -73,6 +100,26 @@ const PUBLIC_TOOLS = [
         phone: { type: "string", description: "Listed phone number if any." },
         note: { type: "string", description: "Optional verified observation about the website or listing." },
         idea: { type: "string", description: "Optional proposed improvement." },
+      },
+    },
+  },
+  {
+    name: "draft_outreach",
+    description: "Combine a business listing, optional research_business report, and optional demo link into a ready-to-send subject, body, best channel, and recipient. Never sends emails automatically.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "Optional listing id." },
+        name: { type: "string", description: "Business name when not using a known id." },
+        category: { type: "string", description: "Business category." },
+        address: { type: "string", description: "Business address." },
+        website: { type: "string", description: "Listed website URL if any." },
+        phone: { type: "string", description: "Listed phone number if any." },
+        email: { type: "string", description: "Known owner/business email if any." },
+        note: { type: "string", description: "Optional verified observation." },
+        idea: { type: "string", description: "Optional proposed improvement." },
+        demoUrl: { type: "string", description: "Optional public preview URL." },
+        report: { type: "object", description: "Optional report object from research_business." },
       },
     },
   },
@@ -171,7 +218,7 @@ function buildPlaceFromArgs(args: Record<string, unknown>): Place | null {
   };
 }
 
-async function callPublicTool(name: string, args: Record<string, unknown>): Promise<ToolResult> {
+async function callPublicTool(name: string, args: Record<string, unknown>, ip: string): Promise<ToolResult> {
   if (name === "recommend_businesses") {
     try {
       const area = typeof args.area === "string" ? args.area.trim().slice(0, 100) : "";
@@ -213,6 +260,24 @@ async function callPublicTool(name: string, args: Record<string, unknown>): Prom
     const place = (await knownBusinesses()).find((item) => item.id === id);
     return place ? jsonTool({ ...place, verification: verifyBusiness(place) }) : jsonTool({ error: "Business not found in community or bundled listings." }, true);
   }
+  if (name === "research_business") {
+    const limit = await consumeRateLimit({ bucket: "research_ip", key: ip, limit: 20, windowMs: 3_600_000 });
+    if (!limit.allowed) return jsonTool({ error: "Rate limit reached (20 website lookups per hour). Try again later." }, true);
+    const id = typeof args.id === "string" ? args.id : "";
+    const listed = id ? (await knownBusinesses()).find((item) => item.id === id) ?? null : null;
+    const target = listed ?? (typeof args.name === "string" && args.name.trim()
+      ? {
+          name: args.name.trim().slice(0, 120),
+          category: "Local business",
+          website: typeof args.website === "string" ? args.website.trim().slice(0, 500) : null,
+          phone: typeof args.phone === "string" ? args.phone.trim().slice(0, 40) : null,
+          email: typeof args.email === "string" && /^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(args.email.trim()) ? args.email.trim() : null,
+          mapsUrl: typeof args.website === "string" && isSafePublicUrl(args.website.trim()) ? args.website.trim() : "https://nearby.wilk-6dc.workers.dev/map",
+        }
+      : null);
+    if (!target) return jsonTool({ error: "Provide a known listing id or a business name." }, true);
+    return jsonTool(await researchBusiness(target));
+  }
   if (name === "create_proposal") {
     const id = typeof args.id === "string" ? args.id : "";
     const found = id ? (await knownBusinesses()).find((item) => item.id === id) ?? null : null;
@@ -228,10 +293,42 @@ async function callPublicTool(name: string, args: Record<string, unknown>): Prom
       subject: `A website idea for ${place.name}`,
     });
   }
+  if (name === "draft_outreach") {
+    const id = typeof args.id === "string" ? args.id : "";
+    const found = id ? (await knownBusinesses()).find((item) => item.id === id) ?? null : null;
+    const place = found ?? buildPlaceFromArgs(args);
+    if (!place) return jsonTool({ error: "Provide a known listing id or a business name." }, true);
+    const draft = initialDraft(place);
+    if (typeof args.note === "string") draft.note = args.note.trim().slice(0, 450);
+    if (typeof args.idea === "string" && args.idea.trim()) draft.idea = args.idea.trim().slice(0, 700);
+    const rawDemoUrl = typeof args.demoUrl === "string" ? args.demoUrl.trim() : "";
+    const safeDemoUrl = rawDemoUrl && isSafePublicUrl(rawDemoUrl) ? rawDemoUrl : null;
+    const report = args.report && typeof args.report === "object" && !Array.isArray(args.report) ? args.report as Record<string, unknown> : null;
+    const extraEmail = typeof args.email === "string" && /^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(args.email.trim()) ? [args.email.trim()] : [];
+    const emails = [...new Set([...attributedValues(report?.emails), ...(place.email ? [place.email] : []), ...extraEmail])];
+    const contactPages = attributedValues(report?.contactPages);
+    const phones = [...new Set([...attributedValues(report?.phones), ...(place.phone ? [place.phone] : [])])];
+    const socials = [...new Set([...attributedValues(report?.socials), ...(place.socials?.map((item) => item.url) ?? [])])];
+    const reportedChannel = typeof report?.recommendedChannel === "string" && CHANNELS.has(report.recommendedChannel) ? report.recommendedChannel : null;
+    const reportedTarget = typeof report?.recommendedTarget === "string" && report.recommendedTarget.trim() ? report.recommendedTarget.trim().slice(0, 300) : null;
+    const channel = reportedChannel ?? (emails[0] ? "email" : contactPages[0] ? "contact_page" : phones[0] ? "phone" : socials[0] ? "social" : "in_person");
+    const recipient = reportedTarget ?? (channel === "email" ? emails[0] : channel === "contact_page" ? contactPages[0] : channel === "phone" ? phones[0] : channel === "social" ? socials[0] : null) ?? null;
+    const baseBody = ownerMessage(place, draft);
+    const body = safeDemoUrl ? baseBody + "\n\nPreview link: " + safeDemoUrl : baseBody;
+    return jsonTool({
+      channel,
+      recipient,
+      subject: "A website idea for " + place.name,
+      body,
+      verification: verifyBusiness({ ...place, email: emails[0] ?? place.email ?? null, phone: phones[0] ?? place.phone ?? null }),
+      alternatives: { emails, contactPages, phones, socials },
+      note: "Nearby never sends messages automatically. Review and send from your own client.",
+    });
+  }
   return jsonTool({ error: `Unknown tool: ${name}` }, true);
 }
 
-async function handleOne(request: RpcRequest): Promise<{ response?: unknown; notification?: boolean }> {
+async function handleOne(request: RpcRequest, ip: string): Promise<{ response?: unknown; notification?: boolean }> {
   if (!request || typeof request !== "object" || request.jsonrpc !== "2.0" || typeof request.method !== "string") {
     return { response: { jsonrpc: "2.0", id: request?.id ?? null, error: { code: -32600, message: "Invalid Request" } } };
   }
@@ -243,7 +340,7 @@ async function handleOne(request: RpcRequest): Promise<{ response?: unknown; not
       protocolVersion: typeof params.protocolVersion === "string" ? params.protocolVersion : "2025-06-18",
       capabilities: { tools: {}, prompts: {} },
       serverInfo: { name: "nearby", version: "1.0.0" },
-      instructions: "Public no-login Nearby MCP server. Start with recommend_businesses (area or lat/lng) to rank the best small independent businesses around you, or find_businesses to browse wider results, then call create_proposal for the top pick. For live website research, AI demo pages, and adding listings, connect to /api/mcp with a personal token from /account.",
+      instructions: "Public no-login Nearby MCP plugin. Full autonomous workflow: recommend_businesses (rank small independent leads with verification), research_business (inspect public site for verified emails/phones/socials), create_proposal (review brief), then draft_outreach (ready-to-send subject, body, and best recipient). Never send emails automatically.",
     });
   }
   if (request.method === "notifications/initialized" || request.method === "notifications/cancelled") return { notification: true };
@@ -270,7 +367,7 @@ async function handleOne(request: RpcRequest): Promise<{ response?: unknown; not
   if (request.method === "tools/call") {
     const toolName = typeof params.name === "string" ? params.name : "";
     const args = params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments) ? params.arguments as Record<string, unknown> : {};
-    return respond(await callPublicTool(toolName, args));
+    return respond(await callPublicTool(toolName, args, ip));
   }
   if (isNotification) return { notification: true };
   return { response: { jsonrpc: "2.0", id: request.id, error: { code: -32601, message: "Method not found" } } };
@@ -286,7 +383,7 @@ function setupHtml(origin: string) {
     p{color:#43554e;line-height:1.65;max-width:60ch}.card{margin-top:24px;border:1px solid #dce3dd;border-radius:16px;background:#fff;padding:22px}
     code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}pre{overflow-x:auto;border-radius:12px;background:#142a24;color:#f8f9f6;padding:16px;font-size:13px;line-height:1.55}
     a{color:#1f5c46;font-weight:650}
-  </style></head><body><main><div class="k">Nearby · Public MCP server</div><h1>Connect your AI agent</h1><p>This is a live, read-only Streamable HTTP MCP endpoint. Add the URL below to Claude, Cursor, VS Code, or Codex — no sign-in required.</p><div class="card"><p><strong>Endpoint:</strong> <code>${endpoint}</code></p><p><strong>Tools:</strong> <code>recommend_businesses</code>, <code>find_businesses</code>, <code>get_business</code>, <code>create_proposal</code></p><p><strong>Prompt command:</strong> <code>find_best_clients</code> · <a href="/nearby-skill.md">Download SKILL.md</a></p><pre>${config}</pre><p><a href="/connect">Full setup guide for every client →</a> · <a href="/account">Optional token for research &amp; demos →</a></p></div></main></body></html>`;
+  </style></head><body><main><div style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><img src="${origin}/nearby-icon.png" alt="Nearby logo" width="44" height="44" style="border-radius:11px"><div class="k">Nearby · No-login AI plugin</div></div><h1>Connect your AI agent</h1><p>Streamable HTTP MCP server for finding, verifying, researching, and drafting outreach for local businesses — no account or API key required.</p><div class="card"><p><strong>Endpoint:</strong> <code>${endpoint}</code></p><p><strong>Tools:</strong> <code>recommend_businesses</code>, <code>find_businesses</code>, <code>get_business</code>, <code>research_business</code>, <code>create_proposal</code>, <code>draft_outreach</code></p><p><strong>Prompt command:</strong> <code>find_best_clients</code> · <a href="/nearby-skill.md">Download SKILL.md</a></p><pre>${config}</pre><p><a href="/connect">Full setup guide for every client →</a> · <a href="/map">Open live map →</a></p></div></main></body></html>`;
 }
 
 export async function OPTIONS() {
@@ -311,7 +408,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const limit = await consumeRateLimit({ bucket: "mcp_public", key: clientIp(request), limit: 30, windowMs: 60_000 });
+  const ip = clientIp(request);
+  const limit = await consumeRateLimit({ bucket: "mcp_public", key: ip, limit: 30, windowMs: 60_000 });
   if (!limit.allowed) {
     return NextResponse.json({ error: "Rate limit reached. Wait a moment and try again." }, { status: 429, headers: { ...CORS_HEADERS, "Retry-After": String(limit.retryAfterSeconds), "Cache-Control": "no-store" } });
   }
@@ -325,11 +423,11 @@ export async function POST(request: Request) {
   }
   if (Array.isArray(payload)) {
     if (!payload.length) return NextResponse.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid Request" } }, { status: 400, headers: CORS_HEADERS });
-    const results = (await Promise.all(payload.map((item) => handleOne(item as RpcRequest)))).map((item) => item.response).filter(Boolean);
+    const results = (await Promise.all(payload.map((item) => handleOne(item as RpcRequest, ip)))).map((item) => item.response).filter(Boolean);
     if (!results.length) return new NextResponse(null, { status: 202, headers: CORS_HEADERS });
     return NextResponse.json(results, { headers: { ...CORS_HEADERS, "Cache-Control": "no-store" } });
   }
-  const result = await handleOne(payload as RpcRequest);
+  const result = await handleOne(payload as RpcRequest, ip);
   if (!result.response) return new NextResponse(null, { status: 202, headers: CORS_HEADERS });
   return NextResponse.json(result.response, { headers: { ...CORS_HEADERS, "Cache-Control": "no-store" } });
 }

@@ -22,6 +22,8 @@ const bricolage = Bricolage_Grotesque({
 export const metadata: Metadata = {
   title: "Nearby | Find your next web design client",
   description: "Explore local businesses around the world, review their websites, and pitch a better one.",
+  icons: { icon: "/nearby-icon.png", apple: "/nearby-icon.png" },
+  openGraph: { title: "Nearby", description: "No-login local business plugin for AI agents.", images: ["/nearby-logo.webp"] },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

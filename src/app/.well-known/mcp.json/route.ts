@@ -6,7 +6,8 @@ export async function GET(request: Request) {
   return NextResponse.json(
     {
       name: "nearby",
-      description: "Find local businesses, inspect public websites and contact channels, and prepare website improvement proposals.",
+      description: "No-login plugin for AI agents to find, verify, research, and draft outreach for local businesses.",
+      icon: `${origin}/nearby-icon.png`,
       homepage: origin,
       documentation: `${origin}/connect`,
       llmsTxt: `${origin}/llms.txt`,
@@ -18,7 +19,7 @@ export async function GET(request: Request) {
           transport: "streamable-http",
           auth: "none",
           readOnly: true,
-          tools: ["recommend_businesses", "find_businesses", "get_business", "create_proposal"],
+          tools: ["recommend_businesses", "find_businesses", "get_business", "research_business", "create_proposal", "draft_outreach"],
           prompts: ["find_best_clients"],
         },
         {
