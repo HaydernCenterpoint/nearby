@@ -20,6 +20,7 @@ const bricolage = Bricolage_Grotesque({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.BETTER_AUTH_URL || "https://nearby.wilk-6dc.workers.dev"),
   title: "Nearby | Find your next web design client",
   description: "Explore local businesses around the world, review their websites, and pitch a better one.",
   icons: { icon: "/nearby-icon.png", apple: "/nearby-icon.png" },

@@ -68,7 +68,7 @@ export function ConnectGuides({ publicEndpoint, authEndpoint, skillUrl }: { publ
             {copied === "url" ? "Copied" : "Copy URL"}
           </button>
         </div>
-        <p className="mt-3 text-sm text-secondary">Tools: <code>recommend_businesses</code>, <code>find_businesses</code>, <code>get_business</code>, <code>research_business</code>, <code>create_proposal</code>, and <code>draft_outreach</code>, plus the <code>find_best_clients</code> prompt command.</p>
+        <p className="mt-3 text-sm text-secondary">Tools: <code>list_playbooks</code>, <code>analyze_business</code>, <code>recommend_businesses</code>, <code>find_businesses</code>, <code>get_business</code>, <code>research_business</code>, <code>create_proposal</code>, and <code>draft_outreach</code>, plus the <code>find_best_clients</code> prompt command.</p>
       </div>
 
       {snippets.map((item) => (

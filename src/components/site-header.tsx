@@ -6,7 +6,8 @@ export function SiteHeader({ exploring = false }: { exploring?: boolean }) {
   const links = (
     <>
       {!exploring && <Link href="/map"><CopyText en="Explore" de="Entdecken" /></Link>}
-      <Link href="/#how-it-works"><CopyText en="How it works" de="So geht’s" /></Link>
+      <Link href="/library"><CopyText en="Library" de="Bibliothek" /></Link>
+      <Link href="/analyze"><CopyText en="Analyze" de="Analysieren" /></Link>
       <Link className="account-link" href="/connect"><CopyText en="AI plugin" de="KI-Plugin" /></Link>
     </>
   );

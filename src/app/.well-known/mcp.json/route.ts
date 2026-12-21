@@ -12,6 +12,8 @@ export async function GET(request: Request) {
       documentation: `${origin}/connect`,
       llmsTxt: `${origin}/llms.txt`,
       skillUrl: `${origin}/nearby-skill.md`,
+      libraryUrl: `${origin}/library`,
+      analyzeUrl: `${origin}/analyze`,
       servers: [
         {
           id: "nearby-public",
@@ -19,7 +21,7 @@ export async function GET(request: Request) {
           transport: "streamable-http",
           auth: "none",
           readOnly: true,
-          tools: ["recommend_businesses", "find_businesses", "get_business", "research_business", "create_proposal", "draft_outreach"],
+          tools: ["list_playbooks", "analyze_business", "recommend_businesses", "find_businesses", "get_business", "research_business", "create_proposal", "draft_outreach"],
           prompts: ["find_best_clients"],
         },
         {

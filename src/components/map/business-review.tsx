@@ -6,6 +6,7 @@ import { AnimatedSelect } from "@/components/ui/animated-select";
 import { initialDraft, ownerMessage, projectBrief, type Draft } from "@/lib/proposal";
 import { DEMO_LANGUAGE_NAMES, DEMO_LANGUAGES, editionLanguage, type DemoLanguage } from "@/lib/demo-copy";
 import { categoryName, verifyBusiness, type Place } from "@/lib/places";
+import { buildAnalysisUrl } from "@/lib/playbooks";
 import type { ResearchReport } from "@/lib/research";
 
 export type { Draft } from "@/lib/proposal";
@@ -35,6 +36,15 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
   const [researchError, setResearchError] = useState("");
   const [researchNeedsSignIn, setResearchNeedsSignIn] = useState(false);
   const recipientEmail = place.email || research?.emails[0]?.value || "";
+  const analysisHref = buildAnalysisUrl("", {
+    name: place.name,
+    category: place.category,
+    address: place.address,
+    website: place.website,
+    phone: place.phone || research?.phones[0]?.value || null,
+    email: recipientEmail || null,
+    country: place.country,
+  });
   const verification = verifyBusiness({
     website: place.website,
     email: recipientEmail || null,
@@ -169,6 +179,9 @@ export function BusinessReview({ place, draft: savedDraft, onChange, onClose }: 
               {researching ? <CircleNotch size={16} className="animate-spin" aria-hidden="true" /> : <MagnifyingGlass size={16} aria-hidden="true" />}
               {researching ? t("Checking website & contacts…", "Prüfe Website & Kontakte…") : t("Find contacts & social links", "Kontakte & Social Links finden")}
             </button>
+            <Link href={analysisHref} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-moss underline-offset-4 hover:underline">
+              {t("Open full Analysis Workspace", "Analyse-Arbeitsbereich öffnen")}<ArrowSquareOut size={14} aria-hidden="true" />
+            </Link>
             {researchNeedsSignIn ? (
               <p role="alert" className="mt-1 text-xs text-red-700">{researchError}</p>
             ) : researchError ? (

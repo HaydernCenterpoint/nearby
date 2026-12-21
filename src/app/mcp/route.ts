@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import daNang from "@/lib/da-nang.json";
 import { findArea, isPosition, nearbyBusinesses, openPlace } from "@/lib/open-places";
 import { businessType, compareLocalPlaces, DEFAULT_CENTER, recommendPlaces, searchRadius, verifyBusiness, type Place, type PlaceCategory } from "@/lib/places";
+import { PLAYBOOKS, analyzeBusiness, buildAnalysisUrl, type PlaybookId } from "@/lib/playbooks";
 import { initialDraft, ownerMessage, projectBrief } from "@/lib/proposal";
 import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
 import { isSafePublicUrl, researchBusiness } from "@/lib/research";
@@ -27,6 +28,30 @@ const CORS_HEADERS = {
 };
 
 const PUBLIC_TOOLS = [
+  {
+    name: "list_playbooks",
+    description: "Return the Nearby Small-Business Growth Library — 6 AI-era playbooks covering scale, gaps, AI opportunities, local ad angles, website blueprints, scope tiers, and owner discovery questions.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "analyze_business",
+    description: "Open a structured business analysis combining listing verification, heuristic scale estimate, matched AI-era growth playbook, live website scan (optional), recommended scope, build brief, outreach draft, and a direct web Analysis Workspace URL.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "Optional listing id." },
+        name: { type: "string", description: "Business name when analyzing directly." },
+        category: { type: "string", description: "Business category." },
+        address: { type: "string", description: "Business address." },
+        website: { type: "string", description: "Public http/https website URL." },
+        phone: { type: "string", description: "Listed phone number." },
+        email: { type: "string", description: "Listed email address." },
+        country: { type: "string", description: "Optional country." },
+        playbook: { type: "string", enum: ["coffee", "food", "bakery", "beauty", "retail", "service"], description: "Optional playbook override." },
+        scanWebsite: { type: "boolean", description: "If true and a website is provided, runs a live SSRF-safe scan." },
+      },
+    },
+  },
   {
     name: "recommend_businesses",
     description: "Rank the best small, independent local businesses around an area or coordinates to contact first. Scores missing websites, independence, reachable contact details, listed hours, and distance. No sign-in required.",
@@ -219,6 +244,31 @@ function buildPlaceFromArgs(args: Record<string, unknown>): Place | null {
 }
 
 async function callPublicTool(name: string, args: Record<string, unknown>, ip: string): Promise<ToolResult> {
+  if (name === "list_playbooks") {
+    return jsonTool({ count: PLAYBOOKS.length, libraryUrl: "https://nearby.wilk-6dc.workers.dev/library", playbooks: PLAYBOOKS });
+  }
+  if (name === "analyze_business") {
+    const id = typeof args.id === "string" ? args.id : "";
+    const found = id ? (await knownBusinesses()).find((item) => item.id === id) ?? null : null;
+    const place = found ?? buildPlaceFromArgs(args);
+    if (!place) return jsonTool({ error: "Provide a known listing id or at least a business name." }, true);
+    if (typeof args.email === "string" && /^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(args.email.trim())) place.email = args.email.trim();
+    if (typeof args.country === "string" && args.country.trim()) place.country = args.country.trim().slice(0, 60);
+    let report = null;
+    if (args.scanWebsite === true && place.website) {
+      const limit = await consumeRateLimit({ bucket: "research_ip", key: ip, limit: 20, windowMs: 3_600_000 });
+      if (limit.allowed) {
+        report = await researchBusiness(place).catch(() => null);
+      }
+    }
+    const override = typeof args.playbook === "string" && ["coffee", "food", "bakery", "beauty", "retail", "service"].includes(args.playbook)
+      ? args.playbook as PlaybookId
+      : undefined;
+    const origin = new URL(process.env.BETTER_AUTH_URL || "https://nearby.wilk-6dc.workers.dev").origin;
+    const analysis = analyzeBusiness(place, report, override);
+    const analysisUrl = buildAnalysisUrl(origin, { ...place, email: analysis.recommendedChannel === "email" ? analysis.recommendedRecipient : place.email });
+    return jsonTool({ analysisUrl, analysis, research: report });
+  }
   if (name === "recommend_businesses") {
     try {
       const area = typeof args.area === "string" ? args.area.trim().slice(0, 100) : "";
@@ -340,7 +390,7 @@ async function handleOne(request: RpcRequest, ip: string): Promise<{ response?: 
       protocolVersion: typeof params.protocolVersion === "string" ? params.protocolVersion : "2025-06-18",
       capabilities: { tools: {}, prompts: {} },
       serverInfo: { name: "nearby", version: "1.0.0" },
-      instructions: "Public no-login Nearby MCP plugin. Full autonomous workflow: recommend_businesses (rank small independent leads with verification), research_business (inspect public site for verified emails/phones/socials), create_proposal (review brief), then draft_outreach (ready-to-send subject, body, and best recipient). Never send emails automatically.",
+      instructions: "Public no-login Nearby MCP plugin & small-business growth library. Workflow: list_playbooks (load AI-era models), recommend_businesses (rank independent leads), analyze_business (open full scale/AI/ad/scope analysis + web Analysis Workspace URL), research_business (scan public website), create_proposal, then draft_outreach. Never send emails automatically.",
     });
   }
   if (request.method === "notifications/initialized" || request.method === "notifications/cancelled") return { notification: true };

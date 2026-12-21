@@ -24,7 +24,7 @@ export default function ConnectPage() {
           <img src="/nearby-logo.webp" alt="Nearby plugin logo" width={64} height={64} className="size-16 rounded-2xl object-contain shadow-sm" />
           <div>
             <p className="text-sm font-semibold text-moss">MCP plugin · No account required</p>
-            <p className="text-xs text-muted">6 live tools · Streamable HTTP · OpenStreetMap + public site research</p>
+            <p className="text-xs text-muted">8 live tools · Growth Library + Analysis Workspace · Zero login</p>
           </div>
         </div>
         <h1 className="mt-4 font-display text-5xl leading-[0.98] font-semibold tracking-[-0.045em] md:text-6xl">
@@ -47,6 +47,8 @@ export default function ConnectPage() {
           <div className="mt-6 flex flex-wrap gap-3">
             <a href="/nearby-skill.md" download="SKILL.md" className="btn-primary min-h-11 px-4 text-sm">Download SKILL.md</a>
             <Link href="/map" className="btn-quiet min-h-11 px-4 text-sm">Open live map <ArrowRight size={18} aria-hidden="true" /></Link>
+            <Link href="/library" className="btn-quiet min-h-11 px-4 text-sm">Growth library</Link>
+            <Link href="/analyze" className="btn-quiet min-h-11 px-4 text-sm">Analysis workspace</Link>
             <Link href="/.well-known/mcp.json" className="btn-quiet min-h-11 px-4 text-sm">View mcp.json</Link>
             <Link href="/llms.txt" className="btn-quiet min-h-11 px-4 text-sm">View llms.txt</Link>
           </div>
